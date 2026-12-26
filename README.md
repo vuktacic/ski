@@ -10,7 +10,7 @@ Use Python 3.12 and PyTorch (tested with 2.8.0). Training requires CUDA. Run com
 python -m unittest discover
 ```
 
-Keep recording ZIPs under `data/`. Private notes, split manifests, checkpoints, estimates and generated reports live under `internal-docs/`. Both directories are ignored. The local project roadmap is in `internal-docs/checklist.md`.
+Keep recording ZIPs under `data/`. Private notes, split manifests, checkpoints, estimates and generated reports live under `internal-docs/`. Both directories are ignored. Start with `internal-docs/README.md` and the roadmap in `internal-docs/checklist.md`. Project decisions and research notes live under `project/` and `research/` inside that private directory. Generated files live under `internal-docs/artifacts/`. Shared paths are defined in `local_paths.py`.
 
 ## Repository map
 
@@ -25,13 +25,13 @@ Keep recording ZIPs under `data/`. Private notes, split manifests, checkpoints, 
 
 ## Inspect recordings and turns
 
-Run `python audit.py` or `python sensor_audit.py` to inspect the relevant exports. The phone labs use specific run indices and time windows. Some diagnostics expect local annotations in `internal-docs/run2-transitions.json` or `run3-transitions.json` with a `rounded_seconds` array.
+Run `python audit.py` or `python sensor_audit.py` to inspect the relevant exports. The phone labs use specific run indices and time windows. Some diagnostics expect local annotations in `internal-docs/artifacts/annotations/run2-transitions.json` or `run3-transitions.json` with a `rounded_seconds` array.
 
-| Command | Generated file under `internal-docs/` |
+| Command | Generated file under `internal-docs/artifacts/` |
 | --- | --- |
-| `python -m signals.explore` | `experiment.html` |
-| `python -m signals.turn_lab` | `turn-lab.html` |
-| `python -m signals.curvature` | `curvature.html` |
+| `python -m signals.explore` | `signals/experiment.html` |
+| `python -m signals.turn_lab` | `signals/turn-lab.html` |
+| `python -m signals.curvature` | `signals/curvature.html` |
 | `python -m signals.turns` | `turns/review.html` and phone CSVs |
 | `python -m signals.turns --slopes` | Same phone review plus validation-only CSVs using existing Slopes estimates |
 
