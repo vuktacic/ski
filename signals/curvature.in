@@ -1,0 +1,55 @@
+<!doctype html><meta charset="utf-8">
+<style>
+body{background:#101922;color:#e4edf4;font:14px system-ui;margin:0;padding:15px;border-radius:12px}
+header,footer,section{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+select{font:inherit;background:#1d2d3d;color:inherit;border:1px solid #465969;border-radius:6px;padding:6px}
+small,footer{color:#a9bfce;font-size:12px}
+svg{display:block;width:100%;touch-action:pan-y}text{font:12px system-ui;fill:#b9cedb}
+section{padding:10px;background:#1c2b39;border-radius:8px;font-variant-numeric:tabular-nums}
+input{width:100%;margin:12px 0;accent-color:#e0edf6}
+</style>
+<header><b>Run 2 · Measured GPS</b><select id="range" aria-label="Time range">
+<option value="60,92,65">60–92 s · Long arc and linked turns</option>
+<option value="100,109,104">100–109 s · Small reversal</option>
+<option value="72,92,86">72–92 s · Earlier exercise</option>
+<option value="30,182,60">30–182 s · Moving section</option></select></header>
+<svg viewBox="0 0 680 322"></svg>
+<section id="detail"></section>
+<input type="range" id="seek" aria-label="Selected interval">
+<footer><span id="summary"></span><span>Drag the slider or select a segment.</span></footer>
+<script>
+const [P,D]=__SERIES__,svg=document.querySelector('svg'),slider=document.querySelector('#seek'),range=document.querySelector('#range')
+const left='#43d4c2',right='#ffab65'
+function reset(){
+ const [a,b,t]=range.value.split(',').map(Number)
+ slider.min=a-30;slider.max=b-31;slider.value=t-30;draw()
+}
+function draw(){
+ const a=+slider.min,b=+slider.max+1,i=+slider.value,F=P.slice(a,b+1),S=D.slice(a,b)
+ const xs=F.map(p=>p[1]),ys=F.map(p=>p[2]),bounds=v=>[Math.min(...v),Math.max(...v)]
+ const [l,r]=bounds(xs),[d,u]=bounds(ys),scale=Math.min(215/(r-l),231/(u-d))
+ const x=j=>132+(P[j][1]-(l+r)/2)*scale,y=j=>155-(P[j][2]-(d+u)/2)*scale
+ const X=j=>321+346*(j-a)/(b-a),step=X(a+1)-321
+ const peak=Math.ceil(Math.max(...S.map(v=>Math.abs(v[2])))*100)/100,Y=k=>157-k*108/peak
+ const label=(x,y,s,c='#b9cedb',anchor='start')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" style="fill:'+c+'">'+s+'</text>'
+ let g=label(10,22,'Path · north ↑')+label(275,22,'Signed curvature (1/m)')+label(534,22,'● Left (+)',left)+label(606,22,'● Right (−)',right)
+ for(let k of [peak,0,-peak]){
+ g+='<path d="M321 '+Y(k)+'h346" stroke="'+(k?'#354657':'#8294a1')+'"/>'+label(315,Y(k)+4,k.toFixed(2),'#b9cedb','end')}
+ for(let j=a;j<=b;j++){
+ if(j===a||j===b||((j-a)%Math.ceil((b-a)/4)===0&&b-j>(b-a)*.12))g+=label(X(j),288,P[j][0]+'s','#b9cedb','middle')
+ if(j===b)break
+ const k=D[j][2],c=k>0?left:right
+ g+='<g data-i="'+j+'"><path d="M'+x(j)+' '+y(j)+'L'+x(j+1)+' '+y(j+1)+'" stroke="'+c+'" stroke-linecap="round" stroke-width="4"/><rect x="'+X(j)+'" y="'+Math.min(157,Y(k))+'" width="'+(step*.91)+'" height="'+Math.abs(Y(k)-157)+'" fill="'+c+'"/><rect x="'+X(j)+'" y="39" width="'+step+'" height="234" fill="transparent"/></g>'
+ }
+ for(const j of [a,b])g+='<circle cx="'+x(j)+'" cy="'+y(j)+'" r="4" fill="#fff"/>'+label(x(j),y(j)+(y(j)>155?18:-10),P[j][0]+'s','#fff','middle')
+ g+='<g pointer-events="none"><path d="M'+x(i)+' '+y(i)+'L'+x(i+1)+' '+y(i+1)+'" stroke="white" stroke-width="6" stroke-linecap="round"/><rect x="'+X(i)+'" y="39" width="'+step+'" height="234" fill="#ffffff14" stroke="white"/></g>'
+ const metres=scale>3?10:scale>.5?25:100
+ g+='<path d="M10 309h'+(scale*metres)+'" stroke="#b9cedb" stroke-width="2"/>'+label(16+scale*metres,313,metres+' m')+label(321,313,'Time since recording started · rounded seconds')
+ svg.innerHTML=g
+ const [delta,dist,k]=D[i]
+ document.querySelector('#detail').innerHTML='<b>'+P[i][0]+'–'+P[i+1][0]+' s</b><span style="color:'+(k>0?left:right)+'">'+(k>0?'Left ':'Right ')+Math.abs(delta).toFixed(1)+'°</span><span>'+dist.toFixed(1)+' m travelled</span><span>κ '+k.toFixed(4)+' /m</span><span>Radius ≈ '+(1/Math.abs(k)).toFixed(1)+' m</span>'
+ document.querySelector('#summary').textContent=S.filter((v,j)=>j&&v[2]*S[j-1][2]<0).length+' raw sign changes · no smoothing'
+}
+svg.onclick=e=>{const el=e.target.closest('[data-i]');if(el){slider.value=el.dataset.i;draw()}}
+range.onchange=reset;slider.oninput=draw;reset()
+</script>
