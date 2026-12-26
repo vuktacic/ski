@@ -1,0 +1,34 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;padding:14px;background:#101b26;color:#eef5fa;font:14px system-ui;border-radius:10px}svg{width:100%;display:block}text{fill:#aec4d7;font:12px system-ui}header,div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}input{width:100%;accent-color:#47d8be}small{font-size:12px;color:#b7cadd}select{padding:5px;color:inherit;background:#1e3144;border-radius:5px}section{background:#1d3041;padding:10px;border-radius:6px;margin:8px 0}hr{border:0;border-top:1px solid #405161;margin:14px 0}</style>
+<header><b>Whistler · March 24, 2024 · Run 10</b><span style="color:#ffab65">● Processed</span><span style="color:#47d8be">● Raw</span></header>
+<svg id="graph" viewBox="0 0 680 269"></svg>
+<input id="scrub" type="range" min="0" aria-label="Time through run"><section id="values"></section>
+<small>Slide to compare fixes. Arrows show the reported direction of travel. Both paths use the same scale and origin.</small>
+<hr><header><b>Velocity mismatch above 10 m/s</b><select id="group" aria-label="Subset"></select></header>
+<div id="bars"></div><small id="caption"></small>
+<script>
+const points=__CASE__,groups=__GROUPS__,$=k=>document.getElementById(k),colors=['#ffab65','#47d8be']
+const labels={'1s':'1 s steps','2s':'2 s steps','3s':'3 s steps',positions_close:'1 s · positions agree within 1 m',train:'1 s · training days',validation:'1 s · validation days',test:'1 s · test days',exact:'1 s · exact times'}
+for(let [k,v] of Object.entries(labels))$('group').add(new Option(v,k))
+function bars(){
+const g=groups[$('group').value],max=Math.max(1,g.processed.over10,g.raw.over10)
+$('bars').innerHTML=['processed','raw'].map((key,i)=>'<div style="width:100%;margin:4px 0"><span style="width:80px">'+key+'</span><div style="flex:1"><span style="height:12px;width:'+100*g[key].over10/max+'%;background:'+colors[i]+'"></span></div><b style="width:35px">'+g[key].over10+'</b></div>').join('')
+$('caption').textContent=g.n.toLocaleString()+' matched steps. Mismatch compares displacement per second with average endpoint velocity.'
+}
+const pts=points.flatMap(p=>p.slice(1)),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),mid=v=>(Math.max(...v)+Math.min(...v))/2,scale=Math.min(207/(Math.max(...xs)-Math.min(...xs)),188/(Math.max(...ys)-Math.min(...ys)))
+const X=q=>112+(q[0]-mid(xs))*scale,Y=q=>136-(q[1]-mid(ys))*scale,T=p=>280+(p[0]-points[0][0])*3.8,V=q=>226-q[3]*7
+const label=(x,y,v)=>'<text x="'+x+'" y="'+y+'">'+v+'</text>'
+function draw(){
+let p=points[+$('scrub').value],g=label(6,20,'Plan view · north ↑')+label(278,20,'Reported speed · m/s')+label(7,258,'100 m')+'<path stroke="white" d="M57 253h'+100*scale+'"/>'
+for(let v of [0,10,20])g+=label(251,230-7*v,v)+'<path d="M280 '+(226-7*v)+'h385" stroke="#354b5f"/>'
+g+='<path d="M'+T(p)+' 40V230" stroke="white" stroke-dasharray="4 4"/>'
+for(let t of [270,290,310,330,350,370])g+=label(270+(t-points[0][0])*3.8,252,t+'s')
+for(let i=1;i<=2;i++){
+let c=colors[i-1],q=p[i]
+for(let xy of [a=>[X(a[i]),Y(a[i])],a=>[T(a),V(a[i])]])g+='<polyline fill="none" stroke="'+c+'" stroke-width="2.6" points="'+points.map(xy).join(' ')+'"/>'
+g+='<circle cx="'+T(p)+'" cy="'+V(q)+'" r="4" fill="'+c+'"/><g transform="translate('+X(q)+' '+Y(q)+') rotate('+q[2]+')"><circle r="4" fill="'+c+'" stroke="white"/><path d="M0 0V-23M-5 -15L0 -23 5 -15" fill="none" stroke="'+c+'" stroke-width="3"/></g>'
+}
+$('graph').innerHTML=g
+$('values').innerHTML='<div><b>'+Math.round(p[0])+' s</b>'+colors.map((c,i)=>'<span style="color:'+c+'">'+p[i+1][2]+'° · '+p[i+1][3]+' m/s</span>').join('')+'<span>'+Math.round(Math.hypot(p[1][0]-p[2][0],p[1][1]-p[2][1]))+' m apart</span></div>'
+}
+$('scrub').max=points.length-1;$('scrub').value=points.findIndex(p=>p[0]>=325-0.1);$('scrub').oninput=draw;$('group').onchange=bars;bars();draw()
+</script>
