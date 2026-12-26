@@ -1,0 +1,84 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Deterministic reconstruction · reduced grid</title>
+<style>
+body{margin:0;font:14px/1.48 system-ui;color:var(--foreground,#243647)}
+main{max-width:920px;margin:auto}small{display:block;opacity:.85}select,button{font:inherit;border-radius:5px;border:1px solid #8396a9;color:inherit;background:transparent;padding:3px 6px;cursor:pointer}
+option{color:#243647;background:white}nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:6px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+td,th{text-align:right;border-bottom:1px solid #8798a533;padding:4px 3px}
+td:first-child,th:first-child{text-align:left}
+#heat td{padding:2px;border:0;width:11%}
+#heat td:first-child{width:6%}
+#heat button{width:100%;padding:5px 0;border:1px solid transparent;font-variant-numeric:tabular-nums}
+#heat button[aria-pressed=true]{border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}
+#heat td:nth-child(4),#heat td:nth-child(7){padding-right:7px}
+#heat th{text-align:center;font-weight:550}
+section{margin:10px 0 4px}svg{width:100%;display:block}text{fill:currentColor;font:13px system-ui}
+@media(max-width:540px){#heat{font-size:10px}table{font-size:12px}#heat td:nth-child(4),#heat td:nth-child(7){padding-right:3px}}
+</style>
+<main>
+<nav><b>36 configurations · first seed</b>
+<select id="metric" aria-label="Metric"><option value="loss">Validation loss</option><option value="position">Position · m</option><option value="velocity">Velocity · m/s</option><option value="heading">Heading · °</option><option value="speed">Speed · m/s</option></select>
+<select id="pattern" aria-label="Mask"><option value="all">Weighted mix</option></select></nav>
+<small>Columns show hidden layers. Rows show neurons per layer. Darker teal means lower error. Select a cell for its learning curve.</small>
+<table id="heat"></table>
+<small>A+ uses motion and context. B+ adds elevation change. C+ adds the descent angle to B+. Errors are medians.</small>
+<section id="details"></section>
+<svg viewBox="0 0 660 160" aria-label="Learning curve for selected run"></svg>
+<section><b>Finalists · five seeds per configuration</b></section>
+<table id="final"></table>
+<small>Ranked by mean validation loss. SD measures variation across seeds. Click a finalist to inspect individual seeds.</small>
+<section><b>Locked model · held-out evaluation</b></section>
+<table id="test"></table>
+<small>Same 15 sampling patterns and training-derived weights for all methods. Both math baselines use cubic positions. Errors compare against recorded GPS.</small>
+</main>
+<script>
+const {runs,selection,test}=__PAYLOAD__
+const $=id=>document.getElementById(id), f=(v,d=4)=>Number(v).toFixed(d)
+const run=name=>runs.find(r=>r.name===name),group=r=>r.name.split('_')[0]
+const code=r=>r.config[0]+'+ '+r.config[1]+' × '+r.config[2]
+let selected=run(selection.winner)
+const initial=runs.filter(r=>r.seed===2026)
+for(let k of Object.keys(initial[0].patterns))$('pattern').add(new Option(k.split('').join('–')+' s',k))
+function score(r){
+ const a=$('pattern').value==='all'?r:r.patterns[$('pattern').value]
+ const v=a[$('metric').value]
+ return v.median??v
+}
+function draw(){
+ const values=initial.map(score),lo=Math.min(...values),hi=Math.max(...values)
+ let t='<tr><th></th>'+['A+','B+','C+'].map(k=>'<th colspan="3">'+k+'</th>').join('')+'</tr><tr><th>Width</th>'+[1,2,3,1,2,3,1,2,3].map(d=>'<th>'+d+'</th>').join('')+'</tr>'
+ for(let w of [16,32,64,128]){
+  t+='<tr><td>'+w+'</td>'
+  for(let a of ['A','B','C'])for(let d of [1,2,3]){
+   let r=run(a+d+'x'+w+'_2026'),v=score(r),alpha=.045+.48*(hi-v)/(hi-lo||1)
+   t+='<td><button aria-pressed="'+(group(selected)===group(r))+'" data-run="'+r.name+'" style="background:rgba(19,166,148,'+alpha+')" title="'+code(r)+' · '+f(v,6)+'">'+f(v,3)+'</button></td>'
+  }
+  t+='</tr>'
+ }
+ $('heat').innerHTML=t
+ const variants=runs.filter(r=>group(r)===group(selected))
+ $('details').innerHTML='<b>'+code(selected)+'</b> · <select aria-label="Training seed" id="seed">'+variants.map(r=>'<option value="'+r.name+'" '+(r===selected?'selected':'')+'>Seed '+r.seed+'</option>').join('')+'</select> · '+selected.parameters.toLocaleString()+' parameters · best epoch '+selected.epoch+' of '+selected.history.length
+ $('seed').onchange=e=>{selected=run(e.target.value);draw()}
+ const h=selected.history,low=Math.min(...h.flat())*.96,high=Math.max(...h.flat())*1.04
+ const x=i=>54+582*i/(h.length-1),y=v=>134-99*Math.log(v/low)/Math.log(high/low)
+ let g=''
+ function label(x,y,v){g+='<text x="'+x+'" y="'+y+'">'+v+'</text>'}
+ label(4,16,'Loss · log scale');label(54,154,'1');label(580,154,'Epoch '+h.length)
+ for(let j of [0,.5,1]){
+  let v=low*(high/low)**j;label(3,y(v)+4,f(v,2));g+='<path stroke="#8192a54d" d="M54 '+y(v)+'h582"/>'
+ }
+ let i=selected.epoch-1
+ g+='<path stroke="currentColor" stroke-dasharray="3 4" d="M'+x(i)+' 29V135"/>'
+ for(let j of [0,1]){
+  let c=['#d68c38','#119e94'][j]
+  g+='<polyline fill="none" stroke="'+c+'" stroke-width="2" points="'+h.map((p,k)=>[x(k),y(p[j])]).join(' ')+'"/><rect x="'+(170+j*210)+'" y="6" width="11" height="11" fill="'+c+'"/>'
+  label(186+j*210,16,(j?'Validation ':'Training ')+f(h[i][j]))
+ }
+ document.querySelector('svg').innerHTML=g
+ $('final').innerHTML='<tr><th>Model</th><th>Mean</th><th>SD</th><th>Min</th><th>Max</th></tr>'+selection.finalists.map(o=>'<tr><td><button data-run="'+o.chosen+'">'+code(run(o.chosen))+'</button></td><td>'+f(o.mean)+'</td><td>'+f(o.std)+'</td><td>'+f(Math.min(...o.losses))+'</td><td>'+f(Math.max(...o.losses))+'</td></tr>').join('')
+ document.querySelectorAll('[data-run]').forEach(b=>b.onclick=()=>{selected=run(b.dataset.run);draw()})
+ $('test').innerHTML='<tr><th>Method</th><th>Loss</th><th>Pos. m</th><th>Vel. m/s</th><th>Speed m/s</th><th>Heading °</th></tr>'+Object.entries(test.pooled).map(([k,r])=>'<tr><td>'+k+'</td><td>'+f(r.loss)+'</td>'+['position','velocity','speed','heading'].map(m=>'<td>'+f(r[m].median,3)+'</td>').join('')+'</tr>').join('')
+}
+$('metric').onchange=$('pattern').onchange=draw;draw()
+</script>
