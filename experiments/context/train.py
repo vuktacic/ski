@@ -8,7 +8,6 @@ from pathlib import Path
 from statistics import mean, pstdev, median
 
 OUT = Path("internal-docs/reconstruction/context")
-OUT.mkdir(parents=True, exist_ok=True)
 K = 4
 
 
@@ -78,6 +77,7 @@ def datasets():
 
 
 def main():
+    OUT.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     sets, schema = datasets()

@@ -7,7 +7,6 @@ import torch, json
 from pathlib import Path
 
 OUT = Path("internal-docs/reconstruction/mixed")
-OUT.mkdir(parents=True, exist_ok=True)
 
 
 def pool(runs, key):
@@ -16,6 +15,7 @@ def pool(runs, key):
 
 
 def main():
+    OUT.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     torch.manual_seed(base.SEED)

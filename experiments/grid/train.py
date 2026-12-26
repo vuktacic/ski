@@ -8,7 +8,6 @@ from pathlib import Path
 from itertools import product
 
 OUT = Path("internal-docs/reconstruction/grid")
-OUT.mkdir(parents=True, exist_ok=True)
 SEEDS = range(2026, 2031)
 NAMES = COLUMNS + ["dz", "descent_angle"]
 
@@ -206,6 +205,7 @@ class Grid:
 
 
 def main():
+    OUT.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     grid = Grid()

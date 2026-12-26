@@ -18,7 +18,6 @@ from reconstruct import archives, runs, windows
 from midpoint import mlp, objective, training_scales
 
 OUT = ROOT / "experiment"
-OUT.mkdir(parents=True, exist_ok=True)
 SEED = 42
 
 
@@ -151,6 +150,7 @@ def fit(train, val, schema, variant, arm, scales):
 
 
 def main():
+    OUT.mkdir(parents=True, exist_ok=True)
     start = perf_counter()
     torch.use_deterministic_algorithms(True)
     torch.set_num_threads(1)

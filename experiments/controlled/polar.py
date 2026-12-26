@@ -36,7 +36,7 @@ if __name__ == "__main__":
     reference = base.metrics(va[1], val[1] + val[2], scales)
     replay = json.loads((base.ROOT / "first/polar.json").read_text())
     assert abs(reference["loss"] - replay["all"]["Polar"]["loss"]) < 1e-8
-    DEST.mkdir(exist_ok=True)
+    DEST.mkdir(parents=True, exist_ok=True)
     assert not (DEST / "A_residual.pt").exists()
     base.OUT = DEST
     fit = base.fit(tr, va, schema, "A", "residual", scales)

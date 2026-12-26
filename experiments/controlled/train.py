@@ -7,7 +7,6 @@ from hashlib import sha256
 import torch
 
 OUT = Path("internal-docs/reconstruction/controlled")
-OUT.mkdir(parents=True, exist_ok=True)
 PLAN = [("A+context", "direct"), ("B", "direct"), ("C", "direct"), ("A", "residual")]
 
 
@@ -43,6 +42,7 @@ def data():
 
 
 if __name__ == "__main__":
+    OUT.mkdir(parents=True, exist_ok=True)
     torch.use_deterministic_algorithms(True)
     original, schema, train, val, _ = data()
     base.OUT = OUT

@@ -8,7 +8,6 @@ from pathlib import Path
 from ..grid.train import Grid, NAMES, evaluate, save, torch, mlp
 
 OUT = Path("internal-docs/reconstruction/probability") / "runs"
-OUT.mkdir(parents=True, exist_ok=True)
 CONFIGS = [("A", 3, 64), ("C", 3, 64), ("B", 2, 128), ("B", 3, 128), ("A", 3, 128)]
 FLOOR = 0.001
 
@@ -185,11 +184,11 @@ def fit(grid, config, seed, kind):
 
 
 def main():
+    OUT.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(1)
     torch.use_deterministic_algorithms(True)
     print(torch.cuda.get_device_name(), flush=True)
     check()
-    OUT.mkdir(exist_ok=True)
     grid = Grid()
     scores = {}
     for seed in (2026, 2027, 2028):
