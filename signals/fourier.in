@@ -1,0 +1,31 @@
+<!doctype html><meta charset=utf-8><title>Fourier lab</title>
+<style>body{margin:0;color:var(--foreground,#234);font:14px/1.5 system-ui}svg{display:block;width:100%}text{fill:currentColor;font:13px system-ui}input{width:55%;vertical-align:middle;accent-color:#119b91}small{display:block}main{max-width:850px;margin:auto}</style>
+<main><b>Run 2 · Find a rhythm in 20 seconds</b>
+<small>Gray shows mean-centered Z acceleration, smoothed over 1 second for display. Teal shows one wave fitted to the raw centered samples.</small>
+<svg viewBox="0 0 680 315"></svg>
+<label>Cycles <input type=range min=1 max=20 value=4 id=k></label> <b id=read></b>
+<div id=note></div><small>L and R come from your GPS marks. Bar height shows fitted amplitude in m/s².</small></main>
+<script>
+const [z,w]=__DATA__,N=z.length, x=t=>43+30.5*t
+const smooth=z.map((v,i)=>{const r=z.slice(Math.max(i-31,0),i+32);return r.reduce((a,b)=>a+b,0)/r.length})
+const limit=Math.ceil(Math.max(...smooth.map(Math.abs))),y=a=>93-65*a/limit
+const slider=document.querySelector('input')
+function draw(){
+const k=+slider.value,[a,b,r]=w[k-1],green='#0caa9d'
+let h=''
+function label(x,y,s){h+='<text x="'+x+'" y="'+y+'">'+s+'</text>'}
+function line(p,c,width){h+='<polyline points="'+p.join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+width+'"/>'}
+const marks=__MARKS__
+marks.slice(1).forEach((end,i)=>{const start=marks[i];h+='<rect x="'+x(start)+'" y="22" width="'+30.5*(end-start)+'" height="142" fill="'+(i%2?'#df983a':'#109b90')+'" opacity=".10"/>';label(x((start+end)/2)-4,16,i%2?'R':'L')})
+for(let v of [-limit,0,limit]){label(6,y(v)+4,v);line([[43,y(v)],[653,y(v)]],'#8296a655',1)}
+for(let t=0;t<=20;t+=4)label(x(t)-10,182,t+72+'s')
+line(smooth.map((v,i)=>[x(i*20/N),y(v)]),'#8998ab',1.5)
+line(z.map((v,i)=>{let q=2*Math.PI*k*i/N;return [x(i*20/N),y(a*Math.cos(q)+b*Math.sin(q))]}),green,2.6)
+label(43,206,'Amplitude by frequency · Hz')
+w.forEach((p,i)=>{const height=125*p[2];h+='<rect x="'+(47+i*30.5)+'" y="'+(292-height)+'" width="22" height="'+height+'" rx="2" fill="'+(i+1===k?green:'#91a3ba')+'"/>';if((i+1)%2===0)label(47+i*30.5,309,((i+1)/20).toFixed(1))})
+document.querySelector('svg').innerHTML=h
+document.getElementById('read').textContent=k+' cycles · '+(k/20).toFixed(2)+' Hz'
+document.getElementById('note').textContent=(20/k).toFixed(2)+' s per cycle · amplitude '+r.toFixed(3)+' m/s²'
+}
+slider.oninput=draw;draw()
+</script>

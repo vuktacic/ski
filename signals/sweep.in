@@ -1,0 +1,37 @@
+<!doctype html><meta charset=utf-8><title>Detector settings</title>
+<style>body{margin:0;font:14px/1.55 system-ui;color:var(--foreground,#26394b)}button{font:inherit;padding:4px 9px;border-radius:6px;background:none;border:1px solid #8999aa;color:inherit}button[aria-pressed=true]{background:#09796f;color:white}svg{width:100%;display:block}text{fill:currentColor;font:13px system-ui}input{width:55%;accent-color:#139e94;vertical-align:middle}small{display:block}</style>
+<button>Peak magnitude</button> <button>Minimum spacing</button>
+<div id="fixed"></div>
+<svg viewBox="0 0 640 234"></svg>
+<label>Setting <input type="range" min="0" max="10" value="6"> <b id="value"></b></label>
+<div id="stats"></div><small id="control"></small>
+<script>
+const data=__ROWS__, slider=document.querySelector('input'),el=id=>document.getElementById(id)
+let mode=0
+function draw(){
+ const idx=+slider.value,rows=data.slice(mode*11,mode*11+11)
+ const x=i=>51+56*i,y=f=>196-162*f
+ let h=''
+ function label(x,y,t){h+='<text x="'+x+'" y="'+y+'">'+t+'</text>'}
+ for(let i=0;i<=4;i++){label(3,y(i/4)+4,i*25+'%');h+='<path stroke="#8494a455" d="M51 '+y(i/4)+'h560"/>'}
+ rows.forEach((r,i)=>label(x(i)-10,220,r[mode]))
+ h+='<path stroke="currentColor" opacity=".45" d="M'+x(idx)+' 30v166"/>'
+ const scores=rows.map(([t,d,n,h,r])=>[h/n,h/r,2*h/(n+r)])
+ ;['#119d93','#da9033','#9982e5'].forEach((c,j)=>{
+ const pts=scores.map((row,i)=>[x(i),y(row[j])])
+ h+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+c+'" stroke-width="2.5"/>'
+ h+='<circle cx="'+pts[idx][0]+'" cy="'+pts[idx][1]+'" r="4" fill="'+c+'"/>'
+ h+='<rect x="'+(48+202*j)+'" y="9" width="12" height="12" fill="'+c+'"/>'
+ label(66+202*j,20,['Precision','Recall','F1'][j]+' '+(100*scores[idx][j]).toFixed(1)+'%')
+ })
+ document.querySelector('svg').innerHTML=h
+ const row=rows[idx]
+ el('fixed').textContent=mode?'Peak threshold fixed at 1 m/s³':'Minimum spacing fixed at 1 second'
+ el('value').textContent=row[mode]+(mode?' s':' m/s³')
+ el('stats').textContent=row[2]+' predictions · '+row[3]+' matches · '+(row[2]-row[3])+' extra · '+(311-row[3])+' missed'
+ el('control').textContent='Time-shifted predictions averaged '+row[5].toFixed(1)+' matches over 200 trials.'
+ document.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',mode===i))
+}
+document.querySelectorAll('button').forEach((b,i)=>b.onclick=()=>{mode=i;draw()})
+slider.oninput=draw;draw()
+</script>

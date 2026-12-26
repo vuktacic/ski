@@ -1,0 +1,70 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Smoothing lab</title>
+<style>
+body{margin:0;font:14px/1.5 system-ui;color:var(--foreground,#223444)}
+main{max-width:920px;margin:auto}svg{display:block;width:100%;cursor:crosshair}
+text{fill:currentColor;font:13px system-ui}button{font:inherit;border:1px solid #8796a4;color:inherit;background:transparent;border-radius:6px;padding:4px 9px;margin:4px 0}
+button:first-child{color:white;background:#087b76;border-color:#087b76}small{display:block}#result{min-height:44px}
+</style>
+<main><b>Run 2 · Can you spot a change of direction?</b>
+<small>Click any trace to mark a suspected transition. Click near a mark to remove it.</small>
+<svg viewBox="0 0 690 420" aria-label="Three centered moving averages of phone Z acceleration"></svg>
+<div><button id="reveal">Reveal GPS marks</button> <button id="scale">Use same scale</button> <button id="undo">Undo</button></div>
+<div id="result"></div>
+<small>Orange lines are yours. Dashed purple lines show GPS when revealed. All traces subtract the same clip mean. Zero is a reference, not a turn threshold.</small></main>
+<script>
+const data=__DATA__
+const $=id=>document.getElementById(id),svg=document.querySelector('svg')
+const x=t=>57+t*30.5
+let shown=false,shared=false,marks=[],historyStack=[]
+const key='run2-smoothing-v1'
+try{marks=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+function update(next){
+ historyStack.push(marks);marks=next;save()
+}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(marks))}catch{}
+ draw()
+}
+function draw(){
+ let h=''
+ function label(x,y,text){h+='<text x="'+x+'" y="'+y+'">'+text+'</text>'}
+ function line(pts,c,w=1,d=''){h+='<polyline points="'+pts.join(' ')+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+d+'"/>'}
+ for(let t=0;t<=20;t+=2){
+  label(x(t)-10,413,72+t+'s')
+  line([[x(t),24],[x(t),392]],'#94a3b837')
+ }
+ data.z.forEach((values,i)=>{
+  const base=72+i*132,limit=shared?8:[8,2,.6][i],y=a=>base-a*49/limit
+  label(57,base-55,[0.1,1,4][i]+' s average   ·   ±'+limit+' m/s²')
+  for(const v of [-limit,0,limit]){
+   label(4,y(v)+4,v)
+   line([[57,y(v)],[667,y(v)]],v?'#94a3b82a':'#94a3b89a')
+  }
+  line(values.map((a,j)=>[x(data.t[j]).toFixed(2),y(a).toFixed(2)]),'#139d95',i===0?1.1:1.9)
+ })
+ if(shown)for(let t of data.gps)line([[x(t),23],[x(t),390]],'#a78bfa',2,'5 4')
+ for(let t of marks)line([[x(t),23],[x(t),390]],'#e28b35',2)
+ svg.innerHTML=h
+ $('reveal').textContent=shown?'Hide GPS marks':'Reveal GPS marks'
+ $('scale').textContent=shared?'Fit each trace':'Use same scale'
+ $('undo').disabled=!historyStack.length
+ let msg=marks.length?'Your marks · '+marks.map(t=>(72+t).toFixed(1)+' s').join(', '):'No marks yet.'
+ if(shown && marks.length){
+  let hits=0,j=0;for(const t of data.gps){while(j<marks.length && marks[j]<t-.75)j++;if(j<marks.length && marks[j]<=t+.75){hits++;j++}}
+  msg+=' '+hits+' of 7 GPS marks within ±0.75 s. Unmatched picks · '+(marks.length-hits)+'.'
+ }
+ $('result').textContent=msg
+}
+svg.onclick=e=>{
+ const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse())
+ const t=Math.round((p.x-57)/30.5*10)/10
+ if(t<0||t>20)return
+ const near=marks.find(m=>Math.abs(m-t)<.36)
+ update(near===undefined?[...marks,t].sort((a,b)=>a-b):marks.filter(m=>m!==near))
+}
+$('reveal').onclick=()=>{shown=!shown;draw()}
+$('undo').onclick=()=>{if(historyStack.length){marks=historyStack.pop();save()}}
+$('scale').onclick=()=>{shared=!shared;draw()}
+draw()
+</script>
