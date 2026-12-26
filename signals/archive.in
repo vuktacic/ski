@@ -1,0 +1,88 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turn review · Quality v1</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:970px;padding:14px;background:#101a24;color:#e6f0fa;font:14px system-ui;font-variant-numeric:tabular-nums}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;margin:6px 0}button,select{font:inherit;background:#203042;border:1px solid #476079;color:inherit;border-radius:6px;padding:6px;max-width:100%}button{cursor:pointer}button:disabled{opacity:.4}small,p{color:#b7c9da;font-size:12px;line-height:1.45}svg{width:100%;display:block}text{font:12px system-ui;fill:#b7c9da}g[data-i]{cursor:pointer}input{accent-color:#45d9c9}#slider{width:100%}section{background:#1b2b3c;border-radius:9px;padding:10px;margin-top:8px}#metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}#metrics b{display:block;font-size:16px}#title{font-size:16px}#empty{padding:24px 0} [hidden]{display:none!important}@media(max-width:490px){#metrics{grid-template-columns:1fr 1fr}}
+</style>
+<header><b id="title">Turn review · Quality v1</b><label><input type="checkbox" id="assist" checked> Include estimates</label></header>
+<nav><select id="day" aria-label="Day"></select><select id="run" aria-label="Run"></select><small id="split"></small></nav>
+<div class="row"><small id="counts"></small><button id="jump">Next assisted arc</button></div>
+<div id="empty" hidden></div>
+<main>
+<svg viewBox="0 0 680 254"></svg>
+<div class="row"><button id="prev">‹ Previous</button><b id="index"></b><button id="next">Next ›</button></div>
+<input id="slider" type="range" min="0" aria-label="Arc">
+<section><div class="row"><b id="heading"></b><small id="bounds"></small></div><div id="metrics"></div></section>
+<p id="stats"></p>
+</main>
+<small>Orange diamonds mark estimates. Each bar is a candidate arc, ordered by time. Negative loss means a speed gain. CV measures curvature variation within the arc. Open arcs lack a reversal at one or both ends.</small>
+<script>
+const {fields,runs}=__DATA__, $=id=>document.getElementById(id)
+let r,arcs,n,anchor
+const fmt=(x,d=1)=>x==null?'—':x.toFixed(d),color=a=>a.swing_deg>0?'#49dac2':'#acafff'
+for(const day of new Set(runs.map(v=>v.day))){
+ const x=runs.find(v=>v.day===day)
+ $('day').add(new Option(day+' · '+(x.resort||'Phone'),day))
+}
+function openRun(i,time=null){
+ r=runs[i]
+ $('day').value=r.day;$('run').replaceChildren()
+ const same=runs.filter(v=>v.day===r.day)
+ runs.forEach((v,j)=>{if(v.day===r.day){
+ const suffix=same.filter(b=>b.run_number===v.run_number).length>1?' · '+v.run_id.split('/')[1].slice(0,4):''
+ $('run').add(new Option('Run '+v.run_number+suffix+(v.assisted.arcs.length?'':' · no arcs'),j))
+ }})
+ $('run').value=i;$('split').textContent=r.split+' · '+(i+1)+' / '+runs.length
+ anchor=time
+ const mode=$('assist').checked?'assisted':'observed'
+ arcs=r[mode].arcs.map(v=>Object.fromEntries(fields.map((key,j)=>[key,v[j]])))
+ $('counts').textContent=r.observed.arcs.length+' measured-only · '+r.assisted.arcs.length+' assisted · '+r[mode].stats.bounded+' bounded in view'
+ $('jump').disabled=!r.assisted.stats.with_estimates
+ $('empty').hidden=!!arcs.length;document.querySelector('main').hidden=!arcs.length
+ if(!arcs.length){$('empty').textContent=!r.points.length?'No GPS fixes in the source run.':'No qualifying arcs in this mode. Gaps and rejected fixes break continuity.';return}
+ const dist=a=>Math.max(0,a.start_s-time,time-a.end_s)
+ const j=time===null?Math.max(0,arcs.findIndex(a=>a.bounded&&a.inferred_fixes&&Math.abs(a.swing_deg)>25)):arcs.reduce((best,a,k)=>dist(a)<dist(arcs[best])?k:best,0)
+ draw(j,time)
+}
+function draw(i,time=null){
+ n=i;const a=arcs[i],P=r.points
+ anchor=time??(a.start_s+a.end_s)/2
+ $('prev').disabled=!i;$('next').disabled=i===arcs.length-1;$('slider').max=arcs.length-1;$('slider').value=i
+ $('index').textContent='Arc '+(i+1)+' / '+arcs.length+' · '+fmt(a.start_s)+'–'+fmt(a.end_s)+' s'
+ $('heading').style.color=color(a);$('heading').textContent=(a.swing_deg>0?'Left ':'Right ')+fmt(Math.abs(a.swing_deg))+'°'
+ $('bounds').textContent=(a.bounded?'Bounded':'Open')+' · '+a.inferred_fixes+' estimated fixes'+(a.review_flags?' · '+a.review_flags:'')
+ const cell=(v,unit)=>v==null?'—':fmt(v)+unit
+ $('metrics').innerHTML=[['Duration',cell(a.duration_s,' s')],['Length',cell(a.length_m,' m')],['Effective radius',cell(a.radius_m,' m')],['Curvature CV',fmt(a.curvature_cv,2)],['Entry speed',cell(a.entry_mps,' m/s')],['Exit speed',cell(a.exit_mps,' m/s')],['Speed loss',fmt(a.loss_mps,2)+' m/s'],a.inferred_fixes?['Max heading risk',cell(a.max_heading_risk_deg,'°')]:['Phone evidence',fmt(a.heading_evidence,2)]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')
+ const s=r[$('assist').checked?'assisted':'observed'].stats
+ $('stats').textContent=(anchor<a.start_s||anchor>a.end_s?'No arc at '+fmt(anchor)+' s. Showing nearest candidate. ':'')+(s.bounded?'Bounded arcs · Median radius '+fmt(s.radius_m_median)+' m · Median duration '+fmt(s.duration_s_median)+' s':'No fully bounded arcs in this mode.')
+ const start=Math.max(0,Math.min(i-4,arcs.length-9)),near=arcs.slice(start,start+9)
+ const path=near.filter(v=>v.start_s<a.end_s+10&&v.end_s>a.start_s-10),pts=path.flatMap(v=>P.slice(v.first,v.last+1))
+ const bounds=k=>[Math.min(...pts.map(q=>q[k])),Math.max(...pts.map(q=>q[k]))]
+ const [l,h]=bounds(0),[b,t]=bounds(1),z=Math.min(222/Math.max(h-l,1),171/Math.max(t-b,1))
+ const X=q=>128+(q[0]-(l+h)/2)*z,Y=q=>128-(q[1]-(t+b)/2)*z
+ const label=(x,y,v,c='#b7c9da')=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" style="fill:'+c+'">'+v+'</text>'
+ const max=Math.max(...near.map(v=>Math.abs(v.swing_deg)),.001),dx=394/near.length
+ let g=label(95,17,'Local path · north ↑')+label(357,17,'Heading change')+label(536,17,'Left (+)','#49dac2')+label(623,17,'Right (−)','#acafff')+'<path d="M276 129h394" stroke="#57728a"/>'
+ near.forEach((v,k)=>{
+ const x=276+(k+.5)*dx,H=Math.abs(v.swing_deg)*76/max,y=v.swing_deg>0?129-H:129
+ g+='<g data-i="'+(k+start)+'"><rect x="'+(x-dx*.48)+'" y="28" width="'+dx*.96+'" height="220" rx="4" fill="'+(v===a?'#30475c':'transparent')+'"/><rect x="'+(x-dx*.35)+'" y="'+y+'" width="'+dx*.7+'" height="'+Math.max(.6,H)+'" fill="'+color(v)+'"/>'+label(x,v.swing_deg>0?y-7:y+H+14,fmt(Math.abs(v.swing_deg))+'°')+label(x,239,'#'+(start+k+1),v.inferred_fixes?'#ffb166':'#d5e1eb')+'</g>'
+ })
+ for(const v of [...path.filter(v=>v!==a),a]){
+ const p=P.slice(v.first,v.last+1)
+ g+='<g data-i="'+arcs.indexOf(v)+'"><polyline points="'+p.map(q=>[X(q),Y(q)]).join(' ')+'" fill="none" opacity="'+(v===a?1:.45)+'" stroke="'+color(v)+'" stroke-width="'+(v===a?5:3)+'"/>'
+ for(const q of p)if(!q[2])g+='<path transform="translate('+X(q)+' '+Y(q)+')" d="M0 -4L4 0 0 4 -4 0Z" fill="#ffb166"/>'
+ g+='</g>'
+ }
+ const metres=[100,50,25,10,5,1,.5].find(m=>m*z<130)
+ document.querySelector('svg').innerHTML=g+'<path d="M9 239h'+metres*z+'" stroke="#b7c9da" stroke-width="2"/>'+label(40+metres*z,243,metres+' m')
+}
+$('day').onchange=()=>openRun(runs.findIndex(v=>v.day===$('day').value))
+$('run').onchange=()=>openRun(+$('run').value)
+$('assist').onchange=()=>openRun(+$('run').value,anchor)
+$('jump').onclick=()=>{if(!$('assist').checked){$('assist').checked=true;openRun(+$('run').value,anchor)}
+ for(let j=1;j<=arcs.length;j++){let k=(n+j)%arcs.length;if(arcs[k].inferred_fixes){draw(k);return}}}
+$('prev').onclick=()=>draw(n-1);$('next').onclick=()=>draw(n+1)
+$('slider').oninput=()=>draw(+$('slider').value)
+document.querySelector('svg').onclick=e=>{const g=e.target.closest('[data-i]');if(g)draw(+g.dataset.i)}
+openRun(runs.findIndex(v=>v.assisted.stats.with_estimates>10&&v.observed.arcs.length>5))
+</script>

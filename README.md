@@ -72,3 +72,9 @@ These commands describe how the research artifacts were produced. They are unnec
 5. The probability package contains validation diagnostics in `reliability.py` and offline prediction in `infer.py`. The latter writes separate train and validation estimate files using the A+ 3 × 128 checkpoint with seed 2028.
 
 Estimates are indexed by track order and the preceding measured fix. East and north displacements are relative to that fix. Unsupported gaps remain unknown. The angular uncertainty score ranks risk and its calibration varies by context. Offline reconstruction uses future observations, which matters when designing causal skier inputs. Reserve fresh days for independent evaluation.
+
+## Quality v1 and archive turn review
+
+After dataset assembly, run `python -m dataset.inspect_quality` for a preview and `python -m dataset.quality` once to freeze a separate annotated copy. The freeze refuses to overwrite an existing version. Open it with `connect(FROZEN)` using `FROZEN` from `dataset.quality`. Use `quality_windows` for filtered offline windows. The original loader defaults to the unfiltered database.
+
+Run `python -m signals.archive` to verify the frozen hash and export `review.html`, `runs.csv` and `arcs.csv` under `internal-docs/artifacts/turns/v1/`. Choose a day and run, then toggle estimated fixes to compare nearby candidates. The report retains runs with zero candidates. Arc indices first and last are inclusive sequence numbers in the frozen database. Time is relative to the first fix in the run. Review-only flags remain attached. No training or reconstruction runs during turn export.
