@@ -66,3 +66,22 @@ def policy_history(db, run_id, through_s, size=5):
     ):
         return None
     return tuple(dict(r) for r in rows)
+
+
+def quality_windows(db, run_id, size=13, *, assisted=False):
+    """Offline v1 windows. Never bridge rejected rows or expose mask flags to a policy."""
+    if size < 2:
+        raise ValueError("At least two fixes required")
+    q = deque(maxlen=size)
+    for row in db.execute(
+        "SELECT * FROM assessed WHERE run_id=? AND (observed OR ?) ORDER BY seq",
+        (run_id, assisted),
+    ):
+        if not row["eligible"]:
+            q.clear()
+            continue
+        if q and not moving(q[-1], row):
+            q.clear()
+        q.append(row)
+        if len(q) == size:
+            yield tuple(q)
