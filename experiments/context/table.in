@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>Context length experiment</title>
+<style>
+body{margin:0;font:14px/1.5 system-ui;color:var(--foreground,#243947)}select{font:inherit;color:inherit;background:transparent;border:1px solid #8d9ca8;border-radius:6px;padding:4px;margin-bottom:8px}option{color:#203141;background:white}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:right;border-bottom:1px solid #8495a535;padding:6px 3px}th:first-child,td:first-child{text-align:left}small{display:block;margin-top:6px}td.best{color:#109e89;font-weight:750;background:#109e8914}th{font-weight:550}
+</style>
+<select id="metric" aria-label="Score"><option value="loss">Validation loss</option><option value="position">Position · m</option><option value="velocity">Velocity · m/s</option><option value="speed">Speed · m/s</option><option value="heading">Heading · degrees</option></select>
+<select id="day" aria-label="Validation day"><option value="all">All three days</option></select>
+<table><thead><tr><th>Fixes per side</th><th>Inputs</th><th>Direct</th><th>Residual</th><th>Reduction</th></tr></thead><tbody></tbody></table>
+<small>Lower is better. Green marks the minimum. Reduction is relative to direct at the same context length. Errors are medians.</small>
+<script>
+const data=__RESULTS__,metric=document.getElementById('metric'),day=document.getElementById('day')
+Object.keys(data.k0_direct).slice(1).forEach(d=>day.add(new Option(d,d)))
+function draw(){
+const vals=Array.from({length:5},(_,k)=>['direct','residual'].map(a=>{
+ const v=data['k'+k+'_'+a][day.value][metric.value]
+ return v.median??v
+}))
+const best=Math.min(...vals.flat())
+document.querySelector('tbody').innerHTML=vals.map(([d,r],k)=>'<tr><td>'+k+'</td><td>'+(6+6*k)+'</td>'+[d,r].map(v=>'<td class="'+(v===best?'best':'')+'">'+v.toFixed(4)+'</td>').join('')+'<td>'+((1-r/d)*100).toFixed(1)+'%</td></tr>').join('')
+}
+metric.onchange=day.onchange=draw;draw()
+</script>
