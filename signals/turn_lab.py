@@ -43,7 +43,10 @@ def sample():
 
 if __name__ == "__main__":
     page = (
-        Path("turn_lab.html.in").read_text().replace("__SAMPLE__", json.dumps(sample()))
+        Path(__file__)
+        .with_suffix(".in")
+        .read_text()
+        .replace("__SAMPLE__", json.dumps(sample()))
     )
     Path("internal-docs").mkdir(exist_ok=True)
     Path("internal-docs/turn-lab.html").write_text(page)

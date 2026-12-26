@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 from math import degrees, atan2
-from turn_lab import sample
+from signals.turn_lab import sample
 
 marks = json.loads(Path("internal-docs/run2-transitions.json").read_text())[
     "rounded_seconds"

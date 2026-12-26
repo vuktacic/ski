@@ -3,7 +3,7 @@
 from math import atan2, hypot, pi
 import json
 from pathlib import Path
-from turn_lab import sample
+from signals.turn_lab import sample
 
 gps, _ = sample()
 marks = json.loads(Path("internal-docs/run2-transitions.json").read_text())[
