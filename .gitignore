@@ -1,0 +1,13 @@
+data
+
+/drive-download-*.zip
+__pycache__/
+
+/internal-docs/
+/.venv/
+/experiment.html
+/sampling.html
+*.pt
+*.pth
+*.pyc
+.ruff_cache/
