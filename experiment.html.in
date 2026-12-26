@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8">
+<style>
+body{margin:0;color:var(--foreground,#394657);font:14px/1.55 system-ui}
+svg{display:block;width:100%}text{fill:currentColor;font:13px system-ui}
+button{font:inherit;background:none;color:inherit;border:1px solid #8898a5;border-radius:6px;padding:3px 10px;margin:4px 2px}
+button[aria-pressed=true]{background:#087d78;color:white}small{display:block;opacity:.8}
+</style>
+<b>Run 2 · 72–92 seconds after recording started</b>
+<small>GPS travel direction relative to north. Positive angles point east.</small>
+<svg viewBox="0 0 620 290" role="img" aria-label="GPS bearing and phone acceleration magnitude over twenty seconds"></svg>
+Keep every <span></span> <button id="shift">Shift by 1 sample</button>
+<small>Gray shows every GPS fix. Teal connects the retained fixes. Acceleration includes gravity.</small>
+<script>
+const [gps,acc]=DATA
+const x=t=>54+27.5*t, y=a=>75-2*a, ceiling=Math.ceil(Math.max(...acc.map(p=>p[1]))/5)*5, z=a=>258-90*a/ceiling
+let step=3,offset=0
+function draw(){
+let s=''
+for(const [v,label] of [[y(25),'+25°'],[75,'0°'],[125,'−25°'],[168,ceiling],[213,ceiling/2],[258,0]])
+s+='<path d="M54 '+v+'h550" stroke="currentColor" opacity=".16"/><text x="4" y="'+(v+5)+'">'+label+'</text>'
+for(let t=0;t<=20;t+=4)s+='<text x="'+x(t)+'" y="281" text-anchor="middle">'+t+'s</text>'
+s+='<text x="54" y="155">Acceleration magnitude · m/s²</text>'
+function line(rows,f,c,w){
+s+='<polyline stroke="'+c+'" stroke-width="'+w+'" fill="none" points="'+rows.map(([t,a])=>[x(t),f(a)]).join(' ')+'"/>'
+}
+line(acc,z,'#a37947',.85)
+line(gps,y,'#94a3b8',2)
+const kept=gps.filter((_,i)=>i%step===offset)
+line(kept,y,'#0a9b92',3)
+for(const [t,a] of kept)s+='<circle cx="'+x(t)+'" cy="'+y(a)+'" r="4" fill="#0a9b92"/>'
+document.querySelector('svg').innerHTML=s
+document.querySelectorAll('span button').forEach(b=>b.setAttribute('aria-pressed',+b.value===step))
+document.querySelector('#shift').disabled=step===1
+}
+for(let n of [1,2,3,4]){
+let b=document.createElement('button');b.value=n;b.textContent=n+' s'
+b.onclick=()=>{step=n;offset=0;draw()};document.querySelector('span').append(b)}
+document.querySelector('#shift').onclick=()=>{offset=(offset+1)%step;draw()}
+draw()
+</script>
