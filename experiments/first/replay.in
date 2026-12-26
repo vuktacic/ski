@@ -1,0 +1,86 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Midpoint replay</title>
+<style>
+body{margin:0;font:14px/1.5 system-ui;color:var(--foreground,#1f3546)}main{max-width:940px;margin:auto}
+button,select{border:1px solid #8795a5;border-radius:6px;padding:4px 7px;font:inherit;background:transparent;color:inherit}option{background:white;color:#203444}button{cursor:pointer}
+svg{width:100%;display:block}text{fill:currentColor;font:13px system-ui}
+label{white-space:nowrap;cursor:pointer}input{accent-color:#0d968b;vertical-align:middle}
+nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 13px;margin:6px 0}#slide{flex:1;min-width:70px}
+small{display:block;opacity:.85}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:3px;text-align:right;border-bottom:1px solid #91a1ae44}td:first-child,th:first-child{text-align:left}th{font-weight:500}
+</style>
+<main>
+<nav><b>Validation replay</b><select id="day" aria-label="Validation day"></select></nav>
+<nav><label>Math velocity <select id="method"><option value="3">Speed + heading</option><option value="1">Vector blend</option></select></label> <small>Both use the same cubic position.</small></nav>
+<nav id="legend"></nav>
+<svg id="map" viewBox="0 0 680 173" aria-label="Track around the selected missing point"></svg>
+<nav><button id="prev" aria-label="Previous point">←</button><input id="slide" type="range" min="0" step="1" aria-label="Hidden GPS fix"><button id="next" aria-label="Next point">→</button><b id="stamp"></b></nav>
+<small>Travel runs left to right. Hollow circles are retained fixes. Lines connect samples. Select a gap on the track or drag the slider.</small>
+<svg id="detail" viewBox="0 0 680 215" aria-label="Position relative to the hidden fix and velocity vectors"></svg>
+<table><thead><tr><th>Absolute error</th><th>Position</th><th>Velocity</th><th>Speed</th><th>Heading</th></tr></thead><tbody id="scores"></tbody></table>
+<small>The gray velocity points right by design. Velocity includes direction. Speed compares magnitudes alone. The reference is recorded GPS, with its own measurement uncertainty.</small>
+</main>
+<script>
+const clips=__CLIPS__, $=id=>document.getElementById(id)
+const colors=['#8396ab','#df8d32','#0eaa96','#8495a6'],names=['Recorded GPS','Math','Network','Sparse GPS']
+const enabled=[true,true,true,true], dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+const line=(points,c,w=2,dash='')=>'<polyline fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linejoin="round" stroke-dasharray="'+dash+'" points="'+points.join(' ')+'"/>'
+const dot=([x,y],r,c,fill=c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+c+'" stroke-width="1.8"/>'
+const text=(x,y,s)=>'<text x="'+x+'" y="'+y+'">'+s+'</text>'
+const sub=(p,q)=>[p[0]-q[0],p[1]-q[1]]
+const norm=p=>Math.hypot(...p)
+function draw(){
+ const c=clips[+$('day').value],i=+$('slide').value,[t,points]=c.gaps[i]
+ const p=[points[0],points[+$('method').value],points[2]]
+ $('stamp').textContent='+'+t.toFixed(1)+' s · '+(i+1)+' / '+c.gaps.length
+ $('prev').disabled=i===0;$('next').disabled=i===c.gaps.length-1
+ const start=Math.max(0,Math.min(i-4,c.gaps.length-9)),fix=c.fixes.slice(start,start+10),g=c.gaps.slice(start,start+9)
+ const theta=Math.atan2(...sub(fix[9],fix[0]).reverse()),co=Math.cos(theta),si=Math.sin(theta)
+ const rotate=([x,y])=>[x*co+y*si,y*co-x*si],local=q=>rotate(sub(q,fix[0]))
+ const all=fix.concat(g.flatMap(r=>r[1])).map(local)
+ const bounds=[0,1].map(k=>[Math.min(...all.map(v=>v[k])),Math.max(...all.map(v=>v[k]))])
+ const scale=Math.min(624/(bounds[0][1]-bounds[0][0]),117/(bounds[1][1]-bounds[1][0]))
+ const map=q=>local(q).map((v,k)=>(k?79:340)+(k?-1:1)*scale*(v-(bounds[k][0]+bounds[k][1])/2))
+ let s=''
+ if(enabled[3])s+=line(fix.map(map),colors[3],1.7,'5 4')+fix.map(f=>dot(map(f),4,'currentColor','none')).join('')
+ for(let j of [0,1,2])if(enabled[j]){
+  const pts=g.flatMap((r,k)=>[map(fix[k]),map(r[1][j])]).concat([map(fix[9])])
+  s+=line(pts,colors[j],[3,2,1.8][j])
+  s+=g.map(r=>dot(map(r[1][j]),[3.4,2.7,2][j],colors[j])).join('')
+ }
+ const target=map(p[0])
+ s+=dot(target,11,'currentColor','none')+line([[22,160],[22+20*scale,160]],'currentColor',2)+text(30+20*scale,165,'20 m')+text(467,165,'Elapsed time below')
+ $('map').innerHTML=s
+ $('map').onclick=e=>{
+  const q=new DOMPoint(e.clientX,e.clientY).matrixTransform($('map').getScreenCTM().inverse())
+  const ds=g.map(r=>dist(map(r[1][0]),[q.x,q.y]))
+  $('slide').value=start+ds.indexOf(Math.min(...ds));draw()
+ }
+ let html=text(20,17,'Position relative to recorded GPS')+text(369,17,'Velocity from a common origin')
+ const radius=Math.max(.5,Math.ceil(2*Math.max(...p.map(q=>dist(q,p[0]))))/2)
+ const vs=240/Math.max(...p.map(q=>norm(q.slice(2))))
+ const angles=p.map(q=>Math.atan2(q[3],q[2]))
+ const ref=angles[0]
+ html+=line([[340,5],[340,210]],'#91a1ae55',1)+line([[72,111],[262,111]],'#91a1ae88',1)+line([[167,28],[167,194]],'#91a1ae88',1)
+ html+=dot([167,111],76,'#91a1ae77','none')+text(20,210,'Ring radius '+radius+' m')+text(369,210,'Recorded speed '+norm(p[0].slice(2)).toFixed(2)+' m/s')
+ let table=''
+ for(let j=0;j<3;j++){
+  const color=colors[j], v=p[j].slice(2),u=p[0].slice(2)
+  const a=angles[j]-ref, len=norm(v)*vs
+  const end=[378+len*Math.cos(a),111-len*Math.sin(a)]
+  if(enabled[j]){
+   const pos=rotate(sub(p[j],p[0]))
+   html+=dot([167+pos[0]*76/radius,111-pos[1]*76/radius],[6,5,3][j],color,j===1?'none':color)
+   html+=line([[378,111],end],color,[5,3,2][j])+dot(end,[5,4,2][j],color)
+  }
+  if(j)table+='<tr><td><span style="color:'+color+'">●</span> '+names[j]+'</td><td>'+dist(p[j],p[0]).toFixed(3)+' m</td><td>'+dist(v,u).toFixed(2)+' m/s</td><td>'+Math.abs(norm(v)-norm(u)).toFixed(2)+' m/s</td><td>'+(Math.acos(Math.min(1,Math.max(-1,Math.cos(a))))*180/Math.PI).toFixed(2)+'°</td></tr>'
+ }
+ $('detail').innerHTML=html;$('scores').innerHTML=table
+}
+clips.forEach((c,i)=>$('day').add(new Option(c.day+' · Run '+c.run,i)))
+names.forEach((n,j)=>{let label=document.createElement('label');label.innerHTML='<input type="checkbox" checked> <span style="color:'+colors[j]+'">'+(j===3?'┄':'●')+'</span> '+n;label.firstChild.onchange=e=>{enabled[j]=e.target.checked;draw()};$('legend').append(label)})
+function reset(){const c=clips[+$('day').value];$('slide').max=c.gaps.length-1;$('slide').value=7;draw()}
+$('method').onchange=draw;$('day').value='2';$('day').onchange=reset;$('slide').oninput=draw
+$('prev').onclick=()=>{$('slide').stepDown();draw()};$('next').onclick=()=>{$('slide').stepUp();draw()}
+reset()
+</script>
