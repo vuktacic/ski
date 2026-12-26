@@ -25,3 +25,9 @@ Errors measure agreement with hidden GPS readings. Reconstructed fixes are estim
 After the initial Gaussian grid and CPU review, run `python -m experiments.probability.reliability` for validation diagnostics and `python -m experiments.probability.infer` for separate training and validation estimates. Both use the selected A+ 3 × 128 checkpoint with seed 2028. Outputs stay in `internal-docs/reconstruction/probability/`.
 
 Each JSONL record corresponds to one track in split order. Each estimate references the preceding observed index and gives relative east/north displacement, velocity, bearing and a first-order angular uncertainty score in degrees. Unsupported gaps stay empty. Use the score to rank reconstructions. Its probability coverage varies by context.
+
+## Turn candidates
+
+Run `python -m signals.turns` on the six phone recordings to generate the interactive review and per-arc and per-run CSVs under `internal-docs/turns/`. With the validation estimates available, add `--slopes` to generate separate observed and reconstruction-assisted CSV rows for each validation track.
+
+Each candidate spans consecutive nonzero heading increments with the same sign. Effective radius is arc length divided by absolute heading change in radians. Speed loss is entry minus exit speed. The local curvature coefficient of variation measures within-arc consistency. The run summary uses median absolute deviations across arcs bounded by reversals at both ends. Phone heading evidence assumes independent endpoint errors. It is a relative score, not a probability of a ski turn.

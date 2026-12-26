@@ -1,0 +1,62 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Turn review · Phone GPS</title>
+<style>
+*{box-sizing:border-box}body{background:#101a24;color:#edf5fc;font:14px system-ui;margin:0;padding:14px;font-variant-numeric:tabular-nums}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}select,button{background:#1c2d3e;color:inherit;border:1px solid #435569;border-radius:6px;font:inherit;padding:5px 9px;cursor:pointer}button:disabled{opacity:.4}small,p{color:#b1c5d8;font-size:12px;line-height:1.5}svg{display:block;width:100%}text{font:12px system-ui;fill:#bacdde}g[data-n]{cursor:pointer}g[data-n]:hover{opacity:1}section{background:#1a2a39;border-radius:9px;padding:11px;margin:8px 0}#metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:10px}#metrics b{display:block;font-size:16px}nav{margin-top:8px}p{margin:6px 0}input{accent-color:#54d8c9;width:100%}@media(max-width:500px){#metrics{grid-template-columns:repeat(2,1fr)}}
+</style>
+<header><b>Turn review · Phone GPS</b><select id="run" aria-label="Run"></select><small id="summary"></small></header>
+<svg viewBox="0 0 675 268" aria-label="Overhead path and signed heading change for nearby candidates"></svg>
+<div class="row"><button id="prev">‹ Prev</button><b id="which"></b><button id="next">Next ›</button></div>
+<input id="seek" type="range" aria-label="Candidate" min="0">
+<section><div class="row"><b id="side"></b><small id="bounds"></small></div><div id="metrics"></div></section>
+<nav><small>Run 2 examples</small><button id="long">Long arc</button><button id="weak">Small correction</button><button id="linked">Linked turns</button></nav>
+<p id="stats"></p>
+<small>Evidence = heading swing ÷ combined bearing uncertainty. Larger suggests clearer motion. CV measures curvature variation within an arc, lower is steadier. One interval gives no CV. Negative speed loss means a gain.</small>
+<script>
+const runs=__DATA__, $=id=>document.getElementById(id), left='#45d6bd',right='#ffab70'
+runs.forEach((r,i)=>$('run').add(new Option('Run '+r.run,i)))
+let ri,n
+function show(index,selected){
+ ri=index; n=selected
+ const {arcs:A,points:P,summary:S}=runs[ri],a=A[n],color=v=>v.side=='L'?left:right
+ $('run').value=ri;$('seek').max=A.length-1;$('seek').value=n
+ $('summary').textContent=A.length+' candidates · '+S.bounded+' bounded by reversals'
+ $('prev').disabled=n===0;$('next').disabled=n===A.length-1
+ $('which').textContent='Arc '+(n+1)+' of '+A.length+'  ·  '+a.start_s.toFixed(1)+'–'+a.end_s.toFixed(1)+' s'
+ $('side').textContent=(a.side=='L'?'Left':'Right')+' · '+Math.abs(a.swing_deg).toFixed(1)+'°'
+ $('side').style.color=color(a)
+ $('bounds').textContent=a.bounded?'Reversal at both ends':'Open boundary · interpret with care'
+ const f=(x,k=1)=>x==null?'—':x.toFixed(k)
+ $('metrics').innerHTML=[['Duration',f(a.duration_s)+' s'],['Arc length',f(a.length_m)+' m'],['Effective radius',f(a.radius_m)+' m'],['Evidence',f(a.heading_evidence,2)],['Entry speed',f(a.entry_mps)+' m/s'],['Exit speed',f(a.exit_mps)+' m/s'],['Speed loss',f(a.loss_mps,2)+' m/s'],['Curvature CV',f(a.curvature_cv,2)]].map(([k,v])=>'<div><small>'+k+'</small><b>'+v+'</b></div>').join('')
+ $('stats').textContent='Bounded arcs · Median duration '+f(S.duration_s_median)+' s (MAD '+f(S.duration_s_mad)+' s) · Median radius '+f(S.radius_m_median)+' m (MAD '+f(S.radius_m_mad)+' m). MAD is the median absolute deviation.'
+ const lo=Math.max(0,Math.min(n-4,A.length-9)),ids=A.map((_,i)=>i).slice(lo,lo+9)
+ const pathIds=ids.filter(i=>A[i].start_s<a.end_s+12&&A[i].end_s>a.start_s-12)
+ const pts=pathIds.flatMap(i=>P.slice(A[i].first,A[i].last+1)),bounds=k=>[Math.min(...pts.map(p=>p[k])),Math.max(...pts.map(p=>p[k]))]
+ const [x0,x1]=bounds(1),[y0,y1]=bounds(2),scale=Math.min(224/Math.max(1,x1-x0),182/Math.max(1,y1-y0))
+ const x=p=>132+(p[1]-(x0+x1)/2)*scale,y=p=>135-(p[2]-(y0+y1)/2)*scale
+ const label=(x,y,t,c='#bcd0e1',anchor='start')=>'<text x="'+x+'" y="'+y+'" text-anchor="'+anchor+'" style="fill:'+c+'">'+t+'</text>'
+ let g=label(8,18,'Local path · north ↑')+label(270,18,'Heading swing by arc')+label(520,18,'● Left (+)',left)+label(596,18,'● Right (−)',right)
+ const limit=Math.max(...ids.map(i=>Math.abs(A[i].swing_deg))),step=390/ids.length
+ g+='<path d="M270 136h395" stroke="#657785"/>'
+ for(const i of ids){
+ const v=A[i],h=83*Math.abs(v.swing_deg)/limit,X=272+(i-lo+.5)*step,Y=v.side=='L'?136-h:136
+ g+='<g data-n="'+i+'" opacity="'+(i==n?1:.72)+'">'
+ if(i===n)g+='<rect x="'+(X-step*.49)+'" width="'+(step*.98)+'" y="28" height="229" rx="4" fill="#2a4054" stroke="#849fb3"/>'
+ g+='<rect x="'+(X-step*.36)+'" y="'+Y+'" width="'+step*.72+'" height="'+Math.max(h,1)+'" rx="2" fill="'+color(v)+'"/>'
+ g+=label(X,v.side=='L'?Y-7:Y+h+14,Math.abs(v.swing_deg).toFixed(1)+'°',color(v),'middle')+label(X,249,'#'+(i+1),'white','middle')
+ g+='<rect x="'+(X-step*.5)+'" y="26" width="'+step+'" height="233" fill="transparent"/></g>'
+ }
+ for(const i of [...pathIds.filter(i=>i!=n),n]){
+ const v=A[i],pts=P.slice(v.first,v.last+1).map(p=>x(p)+','+y(p)).join(' ')
+ g+='<g data-n="'+i+'" opacity="'+(i==n?1:.46)+'"><polyline points="'+pts+'" fill="none" stroke="'+color(v)+'" stroke-linejoin="round" stroke-width="'+(i==n?6:3)+'"/></g>'
+ }
+ for(const j of [a.first,a.last])g+='<circle cx="'+x(P[j])+'" cy="'+y(P[j])+'" r="3" fill="white"/>'
+ const metres=[100,50,25,10,5,1].find(m=>scale*m<140)||1
+ document.querySelector('svg').innerHTML=g+'<path d="M9 249h'+metres*scale+'" stroke="white" stroke-width="2"/>'+label(15+metres*scale,253,metres+' m')
+}
+document.querySelector('svg').onclick=e=>{const g=e.target.closest('[data-n]');if(g)show(ri,+g.dataset.n)}
+$('run').onchange=e=>show(+e.target.value,0)
+$('seek').oninput=e=>show(ri,+e.target.value)
+$('prev').onclick=()=>show(ri,n-1);$('next').onclick=()=>show(ri,n+1)
+for(const [id,t] of [['long',60],['weak',104],['linked',80]])$(id).onclick=()=>show(1,runs[1].arcs.findIndex(a=>a.start_s<=t&&a.end_s>t))
+$('weak').click()
+</script>
