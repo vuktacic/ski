@@ -19,3 +19,9 @@ python -m unittest discover
 - Run `python -m experiments.probability.train` for the first five configurations and `python -m experiments.probability.expand` for the rest. Use `python -m experiments.probability.review --all` to verify all 216 checkpoints on CPU. The probabilistic comparison uses validation days only.
 
 Errors measure agreement with hidden GPS readings. Reconstructed fixes are estimates and should remain separate from observed data.
+
+## From reconstruction to turn detection
+
+After the initial Gaussian grid and CPU review, run `python -m experiments.probability.reliability` for validation diagnostics and `python -m experiments.probability.infer` for separate training and validation estimates. Both use the selected A+ 3 × 128 checkpoint with seed 2028. Outputs stay in `internal-docs/reconstruction/probability/`.
+
+Each JSONL record corresponds to one track in split order. Each estimate references the preceding observed index and gives relative east/north displacement, velocity, bearing and a first-order angular uncertainty score in degrees. Unsupported gaps stay empty. Use the score to rank reconstructions. Its probability coverage varies by context.

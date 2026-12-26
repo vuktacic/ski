@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><style>body{color-scheme:light dark;color:light-dark(#193340,#eee);font:14px system-ui;margin:10px}svg{width:100%;display:block}text{font-size:13px;fill:currentColor}select{padding:4px;border-radius:4px}small{opacity:.85;display:block;margin-top:8px}</style>
+<b>Hidden GPS fixes · validation</b>　<select id="group" aria-label="Group"></select>
+<svg viewBox="0 0 680 273"></svg>
+<div id="note"></div>
+<small>Groups use net heading change between endpoints. Each bar covers 20% of the weighted examples in that group. Dashed line shows perfect joint calibration.</small>
+<script>
+const data=__DATA__,menu=document.querySelector('select')
+Object.keys(data).forEach((key,i)=>menu.add(new Option(['All gaps','Under 10°','10° to 30°','Left ≥30°','Right ≥30°','2 s gaps','3 s gaps'][i]||key,key)))
+function draw(){
+ const d=data[menu.value],txt=(x,y,v)=>'<text x="'+x+'" y="'+y+'">'+v+'</text>'
+ let s=txt(12,24,'Mean heading error by predicted risk')+txt(366,24,'Actual vs predicted coverage')
+ d.model.forEach((v,i)=>{
+ let y=43+36*i
+ s+=txt(12,y+16,['Lowest','Low','Middle','High','Highest'][i])+'<rect x="75" y="'+y+'" width="'+(v.mae*200/d.model.at(-1).mae)+'" height="22" rx="3" fill="#0faca0"/>'+txt(82+v.mae*200/d.model.at(-1).mae,y+16,v.mae.toFixed(2)+'°')
+ })
+ s+='<path d="M395 40V230H660" stroke="currentColor" fill="none"/><path d="M395 230L660 40" stroke="currentColor" stroke-dasharray="5 4"/><polyline fill="none" stroke="#da9035" stroke-width="3" points="'+d.coverage.map((v,i)=>[395+2.65*(i+1),230-190*v]).join(' ')+'"/>'
+ s+=txt(363,45,'100')+txt(380,231,0)+txt(389,248,0)+txt(500,248,'50%')+txt(632,248,'100%')+txt(400,268,'Predicted joint coverage')
+ document.querySelector('svg').innerHTML=s
+ document.querySelector('#note').textContent='The highest-risk fifth contains '+(20*d.model[4].over10/d.over10).toFixed(1)+'% of errors over 10°. The 95% region covers '+(100*d.coverage[94]).toFixed(1)+'% of fixes.'
+}
+menu.onchange=draw;draw()
+</script>
