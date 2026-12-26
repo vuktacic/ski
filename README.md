@@ -1,6 +1,6 @@
 # Ski
 
-Offline tools for studying ski turns, reconstructing sparse GPS tracks and preparing for terrain-conditioned imitation learning. The current tools produce research outputs and separate gap estimates. Archive-wide dataset assembly is still open.
+Offline tools for studying ski turns, reconstructing sparse GPS tracks and preparing for terrain-conditioned imitation learning. The dataset package assembles recorded and reconstructed GPS into a private SQLite database.
 
 ## Getting started
 
@@ -21,7 +21,31 @@ Keep recording ZIPs under `data/`. Private notes, split manifests, checkpoints, 
 | `baseline.py`, `midpoint.py` | Phone acceleration baseline and shared neural network utilities |
 | `signals/` | Phone labs, descriptive signal analysis and candidate turn metrics |
 | `experiments/` | Training, verification and evaluation scripts by research question |
+| `dataset/` | Build, verify, load and review the enriched archive |
 | `tests/` | Unit tests for shared code, signals and experiments |
+
+## Enriched archive
+
+From the repository root, use the original exports, frozen split, selected Gaussian checkpoint and prior train/validation estimates. The build runs inference on all splits, compares the previous estimates and checks database integrity before replacing the local database. No training is involved.
+
+```sh
+python -m dataset.build
+python -m dataset.verify
+python -m dataset.report
+```
+
+Outputs live in `internal-docs/artifacts/dataset/`. Open `review.html` for the path, speed and heading explorer. Query `ski.sqlite` with the standard library. The run manifest retains empty runs. Time is Unix seconds for Slopes and elapsed seconds for phone recordings. Coordinates are latitude and longitude in degrees. Derived positions use local east/north offsets relative to the preceding observation. Estimated altitude is null.
+
+```python
+from dataset.loader import connect, windows, policy_history
+
+with connect() as db:
+    run = db.execute("SELECT run_id FROM runs WHERE split='train' ORDER BY source_count DESC LIMIT 1").fetchone()
+    clip = next(windows(db, run['run_id'], size=13, assisted=True))
+    history = policy_history(db, run['run_id'], clip[4]['time_s'], size=5)
+```
+
+The default loader uses only recorded fixes. Assisted windows can use future observations and are intended for offline analysis. A policy history returns None when contiguous observed context is unavailable. Check the observed flag before using any target. Duplicate timestamps and unresolved gaps split windows. Coverage counts use 0.8–1.2 s steps, valid compass bearings and 5–45 m/s speeds. These checks measure continuity only. Use the consistency report to inspect physical discrepancies before choosing training data.
 
 ## Inspect recordings and turns
 
