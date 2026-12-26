@@ -1,7 +1,7 @@
 import unittest
 
-from .expand import ALL, EXTRA, INITIAL, jobs
-from .train import factor, nll, torch
+from experiments.probability.expand import ALL, EXTRA, INITIAL, jobs
+from experiments.probability.train import factor, nll, torch
 
 
 class GaussianTests(unittest.TestCase):

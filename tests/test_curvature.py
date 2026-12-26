@@ -1,6 +1,6 @@
 import unittest
 from math import radians
-from .curvature import interval
+from signals.curvature import interval
 
 def fix(t, bearing, speed=10):
     return dict(seconds_elapsed=t,bearing=bearing,speed=speed)

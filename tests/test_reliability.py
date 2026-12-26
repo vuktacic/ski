@@ -2,8 +2,8 @@ from unittest import TestCase
 from collections import Counter
 from types import SimpleNamespace
 import torch
-from .infer import Predictor, heading_scale
-from .reliability import bands, reversal
+from experiments.probability.infer import Predictor, heading_scale
+from experiments.probability.reliability import bands, reversal
 
 
 class ReliabilityTests(TestCase):

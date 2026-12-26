@@ -1,5 +1,5 @@
 import unittest
-from .train import metrics, tensors, torch, objective, training_scales
+from experiments.experiment.train import metrics, tensors, torch, objective, training_scales
 
 
 class ExperimentTests(unittest.TestCase):

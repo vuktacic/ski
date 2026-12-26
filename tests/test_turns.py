@@ -1,6 +1,6 @@
 import unittest
 from math import radians
-from .turns import detect, merge, summarize
+from signals.turns import detect, merge, summarize
 
 
 def track(*bearings):
