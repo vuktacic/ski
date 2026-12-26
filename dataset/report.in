@@ -1,0 +1,101 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ski · Reconstruction review</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;padding:15px;max-width:1060px;background:#101a24;color:#ecf4fb;font:14px system-ui;font-variant-numeric:tabular-nums}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap;margin-bottom:9px}select,button{font:inherit;color:inherit;background:#1d3041;border:1px solid #465f75;padding:5px 7px;border-radius:6px;cursor:pointer;max-width:100%}button:hover{border-color:#55d9c0}small,p{font-size:12px;color:#b1c4d5}svg{display:block;width:100%;touch-action:pan-y}text{font:12px system-ui;fill:#b1c4d5}input{accent-color:#44d9c0}#seek{width:100%}section{background:#1b2b3b;padding:10px;border-radius:8px;margin:9px 0}#summary{color:#bed1e3;font-size:13px}b{font-size:16px}
+</style>
+<header><b>GPS reconstruction</b><label><input id="assist" type="checkbox" checked> Show estimates</label></header>
+<nav><select id="day" aria-label="Day and resort"></select><select id="run" aria-label="Run"></select><small id="split"></small></nav>
+<div class="row" id="summary"></div>
+<svg viewBox="0 0 680 307"></svg>
+<input type="range" id="seek" min="0" aria-label="Time in track">
+<section id="readout"></section>
+<nav><button id="prev">‹ Previous gap</button><button id="next">Next gap ›</button><small>Jump to</small><button id="bend">Bend</button><button id="straight">Straight</button><button id="stop">Stop</button><button id="bad">Mismatch</button></nav>
+<small>Teal circles are recordings. Orange diamonds are estimates. White marks the selected fix. Lines break across missing time. Heading risk is a ranking signal. Mismatch compares the next displacement with travel implied by velocity. Slide to explore.</small>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id)
+const days=[...new Set(data.map(r=>r[0]))]
+for(const day of days) $('day').add(new Option(day+' · '+(data.find(r=>r[0]==day)[1]||'Phone'),day))
+let ri,rows,idx
+const assisted=()=>$('assist').checked, raw=p=>p[5]===null
+function openRun(i,time){
+ ri=i
+ const [day,resort,num,split,pts]=data[i]
+ $('day').value=day
+ $('run').replaceChildren()
+ data.forEach(([date,,n,,,session],j)=>{
+ if(day===date){
+ const dup=data.some((r,k)=>r[0]===day&&r[2]===n&&k!==j)
+ $('run').add(new Option('Run '+n+(dup?' · '+session.slice(0,5):''),j))
+ }})
+ $('run').value=i
+ $('split').textContent=split+' · '+(i+1)+' / '+data.length
+ const count=pts.filter(raw).length
+ $('summary').textContent=count+' observed  ·  '+(pts.length-count)+' estimated  ·  '+(pts.length?Math.round(pts.at(-1)[0])+' s from first fix':'empty recording')
+ rows=pts.filter(p=>assisted()||raw(p))
+ $('seek').max=Math.max(0,rows.length-1)
+ for(const k of ['seek','prev','next'])$(k).disabled=!rows.length
+ if(!rows.length){document.querySelector('svg').innerHTML='';$('readout').textContent='This run has no source GPS fixes.';return}
+ let j=time==null?rows.findIndex(p=>!raw(p)):rows.findIndex(p=>p[0]>=time)
+ draw(j<0?0:j)
+}
+function draw(j){
+ idx=j;$('seek').value=j
+ const p=rows[j],t=p[0],lo=Math.max(0,Math.min(t-14,rows.at(-1)[0]-28)),window=rows.filter(q=>q[0]>=lo&&q[0]<=lo+28)
+ const bounds=k=>[Math.min(...window.map(q=>q[k])),Math.max(...window.map(q=>q[k]))]
+ const [l,r]=bounds(1),[d,u]=bounds(2),scale=Math.min(220/Math.max(1,r-l),216/Math.max(1,u-d))
+ const X=q=>130+(q[1]-(l+r)/2)*scale,Y=q=>146-(q[2]-(d+u)/2)*scale,T=q=>320+(q[0]-lo)*12
+ const vmax=Math.max(5,Math.ceil(Math.max(...window.map(q=>q[3]))/5)*5)
+ const V=q=>121-q[3]*86/vmax,B=q=>260-q[4]*87/360
+ const label=(x,y,v)=>'<text x="'+x+'" y="'+y+'">'+v+'</text>'
+ let g=label(7,19,'Local path · north ↑')+label(320,19,'Speed · m/s')+label(320,157,'Compass bearing · degrees')+label(287,39,vmax)+label(294,125,0)+label(283,177,360)+label(294,263,0)
+ g+='<path d="M320 35H656 M320 121H656 M320 173H656 M320 260H656" stroke="#354858"/><path d="M'+T(p)+' 32V125 M'+T(p)+' 170V264" stroke="#849db4" stroke-dasharray="3 3"/>'
+ for(let s=0;s<=28;s+=7)g+=label(309+s*12,284,Math.round(lo+s)+'s')
+ for(const [a,b] of [[X,Y],[T,V],[T,B]]){
+ window.forEach((q,k)=>{
+ const h=window[k-1]
+ if(h&&q[0]-h[0]<=1.2&&q[0]>h[0]&&(b!==B||Math.abs(h[4]-q[4])<180))g+='<path d="M'+a(h)+' '+b(h)+' L'+a(q)+' '+b(q)+'" stroke="#7396ac" stroke-width="1.6"/>'
+ })
+ window.forEach((q,k)=>{
+ const x=a(q),y=b(q)
+ g+='<g data-j="'+(rows.indexOf(window[0])+k)+'" transform="translate('+x+' '+y+')" style="cursor:pointer">'
+ if(q===p)g+='<circle r="7" fill="none" stroke="white" stroke-width="2"/>'
+ g+=(raw(q)?'<circle r="3" fill="#48ddc3"/>':'<path d="M0 -4L4 0 0 4 -4 0Z" fill="#ffb658"/>')+'<circle r="6" fill="transparent"/></g>'
+ })
+ }
+ const metres=[100,50,25,10,5,1,.5].find(m=>m*scale<150)
+ g+='<path d="M12 282h'+metres*scale+'" stroke="white" stroke-width="2"/>'+label(19+metres*scale,286,metres+' m')
+ document.querySelector('svg').innerHTML=g
+ $('readout').textContent=t.toFixed(2)+' s · '+(raw(p)?'Recorded':'Estimated')+' · '+p[3].toFixed(1)+' m/s · '+p[4].toFixed(1)+'°'+(raw(p)?'':' · Heading risk '+p[5].toFixed(1)+'°')
+ const q=rows[j+1]
+ if(q&&q[0]-p[0]<=1.2&&q[0]>p[0]&&p[4]>=0&&q[4]>=0){
+ const v=(a,f)=>a[3]*f(a[4]*Math.PI/180),dt=(q[0]-p[0])/2
+ const diff=Math.hypot(q[1]-p[1]-dt*(v(p,Math.sin)+v(q,Math.sin)),q[2]-p[2]-dt*(v(p,Math.cos)+v(q,Math.cos)))
+ $('readout').textContent+=' · Next step mismatch ≈ '+diff.toFixed(1)+' m'
+ }
+}
+function gap(dir){
+ for(let n=1;n<=rows.length;n++){
+ const j=(idx+n*dir+rows.length)%rows.length
+ if(!raw(rows[j])||(j&&rows[j][0]-rows[j-1][0]>1.2)){draw(j);return}
+ }
+}
+function example(kind){
+ $('assist').checked=true
+ for(let i=0;i<data.length;i++){
+ let [day,,num,,points]=data[i]
+ if(kind==='bad'&&day==='2024-03-24'&&num===10){openRun(i,325.9);return}
+ for(let j=1;j<points.length-1;j++){
+ const p=points[j],a=points[j-1],b=points[j+1],swing=Math.abs((a[4]-b[4]+540)%360-180)
+ if(kind==='stop'&&p[0]-a[0]>8&&a[3]<2&&p[3]<2){openRun(i,p[0]);return}
+ if(!raw(p)&&p[3]>7&&((kind==='bend'&&swing>40)||(kind==='straight'&&swing<2))){openRun(i,p[0]);return}
+ }}
+}
+$('day').onchange=e=>openRun(data.findIndex(r=>r[0]===e.target.value))
+$('run').onchange=e=>openRun(+e.target.value)
+$('seek').oninput=e=>draw(+e.target.value)
+$('assist').onchange=()=>openRun(ri,rows[idx]?.[0])
+$('prev').onclick=()=>gap(-1);$('next').onclick=()=>gap(1)
+document.querySelector('svg').onclick=e=>{const el=e.target.closest('[data-j]');if(el)draw(+el.dataset.j)}
+for(const id of ['bend','straight','stop','bad'])$(id).onclick=()=>example(id)
+example('bend')
+</script>
