@@ -1,5 +1,6 @@
 """python -m signals.spectrum · direct Fourier projections on the lab clip."""
 
+from local_paths import ANNOTATIONS, SIGNALS
 from itertools import islice
 from math import pi, cos, sin, hypot
 from statistics import mean
@@ -35,10 +36,11 @@ for k in range(1, 21):
 print(n, dt, z0)
 template = Path(__file__).with_name("fourier.in")
 if template.exists():
-    marks = json.loads(Path("internal-docs/run2-transitions.json").read_text())[
+    marks = json.loads((ANNOTATIONS / "run2-transitions.json").read_text())[
         "rounded_seconds"
     ]
-    Path("internal-docs/fourier.html").write_text(
+    SIGNALS.mkdir(parents=True, exist_ok=True)
+    (SIGNALS / "fourier.html").write_text(
         template.read_text()
         .replace("__MARKS__", json.dumps([t - 72 for t in marks]))
         .replace("__DATA__", json.dumps([z, waves]))

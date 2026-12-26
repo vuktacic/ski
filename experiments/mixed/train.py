@@ -1,12 +1,12 @@
 """Run .venv/bin/python -m experiments.mixed.train"""
 
+from local_paths import RECONSTRUCTION
 from ..first import train as base
 from masking import tracks, patterns, supported, examples, COLUMNS
 from midpoint import mlp, objective
 import torch, json
-from pathlib import Path
 
-OUT = Path("internal-docs/reconstruction/mixed")
+OUT = (RECONSTRUCTION / "mixed")
 
 
 def pool(runs, key):

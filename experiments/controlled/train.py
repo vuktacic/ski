@@ -1,12 +1,13 @@
 """Run .venv/bin/python -m experiments.controlled.train"""
 
+from local_paths import ARCHIVED_SOURCE, RECONSTRUCTION
 from ..first import train as base
 from pathlib import Path
 import json
 from hashlib import sha256
 import torch
 
-OUT = Path("internal-docs/reconstruction/controlled")
+OUT = (RECONSTRUCTION / "controlled")
 PLAN = [("A+context", "direct"), ("B", "direct"), ("C", "direct"), ("A", "residual")]
 
 
@@ -18,7 +19,7 @@ def data():
         sources = [root / f]
         if f == "train.py":
             # Existing runs recorded the original local script before it was packaged.
-            sources = [Path(base.__file__), root / "first" / f]
+            sources = [Path(base.__file__), ARCHIVED_SOURCE / "first" / f]
         assert any(
             p.is_file() and sha256(p.read_bytes()).hexdigest() == h for p in sources
         )

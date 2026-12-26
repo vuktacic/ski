@@ -1,5 +1,6 @@
 """Offline same-sign GPS arcs. Run python -m signals.turns [--slopes]."""
 
+from local_paths import TURNS
 import argparse
 import csv
 import json
@@ -11,7 +12,7 @@ from statistics import median
 from sensor_audit import recordings
 from .curvature import interval
 
-OUT = Path("internal-docs/turns")
+OUT = (TURNS)
 
 
 def step(a, b):

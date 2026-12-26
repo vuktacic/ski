@@ -1,10 +1,10 @@
-from pathlib import Path
+from local_paths import RECONSTRUCTION
 
 """Render a self-contained report from the locked grid, including all learning curves."""
 import csv, json
 from pathlib import Path
 
-OUT = Path("internal-docs/reconstruction/grid")
+OUT = (RECONSTRUCTION / "grid")
 
 
 def read(p):

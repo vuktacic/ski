@@ -1,5 +1,6 @@
 """python -m signals.smoothing from the repo root."""
 
+from local_paths import ANNOTATIONS, SIGNALS
 from bisect import bisect_left
 from itertools import islice
 import json
@@ -7,7 +8,8 @@ from pathlib import Path
 from statistics import mean, pstdev
 from sensor_audit import recordings
 
-root = Path("internal-docs")
+root = SIGNALS
+root.mkdir(parents=True, exist_ok=True)
 import sys
 
 run = 3 if "--fresh" in sys.argv else 2
@@ -15,7 +17,7 @@ _, streams = next(islice(recordings(), run - 1, None))
 gps = {
     round(p["seconds_elapsed"]): p["seconds_elapsed"] for p in streams["LocationGps"]
 }
-marks = json.loads((root / "run2-transitions.json").read_text())["rounded_seconds"]
+marks = json.loads((ANNOTATIONS / "run2-transitions.json").read_text())["rounded_seconds"]
 if run == 3:
     bearings = {
         round(p["seconds_elapsed"]): p["bearing"] for p in streams["LocationGps"]

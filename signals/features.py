@@ -1,13 +1,13 @@
 """python -m signals.features · descriptive checks on the labelled clip."""
 
+from local_paths import ANNOTATIONS
 from itertools import islice
 import json
-from pathlib import Path
 from statistics import mean
 from sensor_audit import recordings
 
 _, streams = next(islice(recordings(), 1, None))
-marks = json.loads(Path("internal-docs/run2-transitions.json").read_text())[
+marks = json.loads((ANNOTATIONS / "run2-transitions.json").read_text())[
     "rounded_seconds"
 ]
 gps = {round(r["seconds_elapsed"]): r for r in streams["LocationGps"]}

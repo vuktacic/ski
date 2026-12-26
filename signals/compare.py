@@ -1,11 +1,11 @@
 """python -m signals.compare · reproduce the plotted samples at each offset."""
 
+from local_paths import ANNOTATIONS
 import json
-from pathlib import Path
 from math import degrees, atan2
 from signals.turn_lab import sample
 
-marks = json.loads(Path("internal-docs/run2-transitions.json").read_text())[
+marks = json.loads((ANNOTATIONS / "run2-transitions.json").read_text())[
     "rounded_seconds"
 ]
 gps, _ = sample()

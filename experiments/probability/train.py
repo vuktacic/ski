@@ -1,13 +1,13 @@
 """Paired diagonal/full Gaussian fits. Run as a module from the project root."""
 
+from local_paths import RECONSTRUCTION
 import os
 
 os.environ.setdefault("CUBLAS_WORKSPACE_CONFIG", ":4096:8")
 import math, time, json
-from pathlib import Path
 from ..grid.train import Grid, NAMES, evaluate, save, torch, mlp
 
-OUT = Path("internal-docs/reconstruction/probability") / "runs"
+OUT = (RECONSTRUCTION / "probability") / "runs"
 CONFIGS = [("A", 3, 64), ("C", 3, 64), ("B", 2, 128), ("B", 3, 128), ("A", 3, 128)]
 FLOOR = 0.001
 

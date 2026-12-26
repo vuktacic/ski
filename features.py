@@ -1,9 +1,9 @@
 """Build matched training examples for the Slopes midpoint feature comparison."""
 
+from local_paths import RECONSTRUCTION
 import json
 from itertools import product, pairwise
 from math import atan2, hypot, isfinite
-from pathlib import Path
 from statistics import mean, pstdev, median, quantiles
 
 from reconstruct import (
@@ -16,7 +16,7 @@ from reconstruct import (
     windows,
 )
 
-ROOT = Path("internal-docs/reconstruction")
+ROOT = (RECONSTRUCTION)
 CORE = ["duration", "forward", "left", "speed", "end_forward", "end_left"]
 TERRAIN = [[], ["dz"], ["dz", "descent_angle"]]
 CONTEXT = [

@@ -1,5 +1,6 @@
 """Generate a local sampling experiment from the second Android recording."""
 
+from local_paths import SIGNALS
 from itertools import islice
 import json
 from math import hypot
@@ -28,8 +29,8 @@ def main():
         if start <= r["seconds_elapsed"] <= gps[-1]["seconds_elapsed"]
     ]
     template = Path(__file__).with_suffix(".in").read_text()
-    Path("internal-docs").mkdir(exist_ok=True)
-    Path("internal-docs/experiment.html").write_text(
+    SIGNALS.mkdir(parents=True, exist_ok=True)
+    (SIGNALS / "experiment.html").write_text(
         template.replace("DATA", json.dumps([course, acc]))
     )
 

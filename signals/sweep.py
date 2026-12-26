@@ -1,5 +1,6 @@
 """Run python -m signals.sweep from the project root."""
 
+from local_paths import SIGNALS
 from baseline import detect, stretches, reversals, match, shifted_hits, recordings
 from random import Random
 from pathlib import Path
@@ -56,8 +57,9 @@ for t, d, n, h, r, s in rows:
         round(200 * h / (n + r), 1),
         s,
     )
-Path("internal-docs/sweep.json").write_text(json.dumps(rows))
-folder = Path("internal-docs")
+SIGNALS.mkdir(parents=True, exist_ok=True)
+(SIGNALS / "sweep.json").write_text(json.dumps(rows))
+folder = SIGNALS
 (folder / "sweep.html").write_text(
     (Path(__file__).with_name("sweep.in"))
     .read_text()

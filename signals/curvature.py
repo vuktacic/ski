@@ -1,4 +1,5 @@
 """Generate a linked plan view and signed curvature plot for phone run 2."""
+from local_paths import SIGNALS
 from itertools import islice, pairwise
 import json
 from math import radians, cos
@@ -27,8 +28,8 @@ def series(gps):
 def main():
     _,streams=next(islice(recordings(),1,None))
     data=series([p for p in streams['LocationGps'] if 30<=round(p['seconds_elapsed'])<=182])
-    out=Path('internal-docs/curvature.html')
-    out.parent.mkdir(exist_ok=True)
+    out=(SIGNALS / "curvature.html")
+    out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(Path(__file__).with_suffix('.in').read_text().replace('__SERIES__',json.dumps(data)))
     for a,b in [(60,72),(72,92),(104,106),(100,109)]:
         seg=data[1][a-30:b-30]

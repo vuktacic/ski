@@ -1,12 +1,12 @@
 """python -m signals.slope_check. Training dates only."""
 
+from local_paths import RECONSTRUCTION
 from reconstruct import archives, sessions, runs, windows, displacement
 from math import degrees, atan2
 from statistics import median, quantiles
-from pathlib import Path
 import json
 
-split = json.loads(Path("internal-docs/reconstruction/split.json").read_text())
+split = json.loads((RECONSTRUCTION / "split.json").read_text())
 for n in (2, 6):
     angles = []
     for archive in archives():

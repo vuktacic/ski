@@ -1,13 +1,13 @@
 """Matched 5x2 comparison. Run .venv/bin/python -m experiments.context.train"""
 
+from local_paths import RECONSTRUCTION
 from ..first import train as base
 from features import CORE, CONTEXT
 from reconstruct import velocity
 import json, torch
-from pathlib import Path
 from statistics import mean, pstdev, median
 
-OUT = Path("internal-docs/reconstruction/context")
+OUT = (RECONSTRUCTION / "context")
 K = 4
 
 

@@ -1,12 +1,12 @@
 """Run with python -m signals.radius from the project root."""
 
+from local_paths import ANNOTATIONS
 from math import atan2, hypot, pi
 import json
-from pathlib import Path
 from signals.turn_lab import sample
 
 gps, _ = sample()
-marks = json.loads(Path("internal-docs/run2-transitions.json").read_text())[
+marks = json.loads((ANNOTATIONS / "run2-transitions.json").read_text())[
     "rounded_seconds"
 ]
 for start, end in zip(marks, marks[1:]):

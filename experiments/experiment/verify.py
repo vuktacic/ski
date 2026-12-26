@@ -1,3 +1,4 @@
+from local_paths import ARCHIVED_SOURCE
 from pathlib import Path
 
 """Check all checkpoints against the frozen validation set and report day breakdowns."""
@@ -10,7 +11,7 @@ def main():
     results = json.loads((OUT / "results.json").read_text())
     for name, digest in results["hashes"].items():
         paths = (
-            [Path(__file__).parent / name, OUT / name]
+            [Path(__file__).parent / name, ARCHIVED_SOURCE / "experiment" / name]
             if name == "train.py"
             else [ROOT / name]
         )

@@ -1,13 +1,13 @@
 """Run .venv/bin/python -m signals.check_loss from the project root."""
 
+from local_paths import RECONSTRUCTION
 import json
-from pathlib import Path
 import torch
 from midpoint import mlp, objective, training_scales
 
 rows = [
     json.loads(line)
-    for line in Path("internal-docs/reconstruction/midpoints.jsonl")
+    for line in (RECONSTRUCTION / "midpoints.jsonl")
     .read_text()
     .splitlines()
 ]

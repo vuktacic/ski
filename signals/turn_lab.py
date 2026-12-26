@@ -1,5 +1,6 @@
 """Build the local turn experiment without storing absolute coordinates."""
 
+from local_paths import SIGNALS
 import json
 from itertools import islice
 from math import cos, sin, radians, hypot
@@ -48,5 +49,5 @@ if __name__ == "__main__":
         .read_text()
         .replace("__SAMPLE__", json.dumps(sample()))
     )
-    Path("internal-docs").mkdir(exist_ok=True)
-    Path("internal-docs/turn-lab.html").write_text(page)
+    SIGNALS.mkdir(parents=True, exist_ok=True)
+    (SIGNALS / "turn-lab.html").write_text(page)

@@ -1,13 +1,13 @@
 """Run .venv/bin/python -m experiments.grid.train"""
 
+from local_paths import RECONSTRUCTION
 from ..first import train as base
 from masking import tracks, patterns, supported, examples, COLUMNS
 from midpoint import mlp, objective
 import torch, json, statistics, time, hashlib
-from pathlib import Path
 from itertools import product
 
-OUT = Path("internal-docs/reconstruction/grid")
+OUT = (RECONSTRUCTION / "grid")
 SEEDS = range(2026, 2031)
 NAMES = COLUMNS + ["dz", "descent_angle"]
 

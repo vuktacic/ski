@@ -1,12 +1,13 @@
-from pathlib import Path
+from local_paths import ANNOTATIONS, SIGNALS
 import json, re
 
-root = Path("internal-docs")
+root = SIGNALS
+root.mkdir(parents=True, exist_ok=True)
 d = json.loads(re.search("const data=(.*)", (root / "fresh.html").read_text())[1])
 from sensor_audit import recordings
 from itertools import islice
 
-marks = json.loads((root / "run3-transitions.json").read_text())["rounded_seconds"]
+marks = json.loads((ANNOTATIONS / "run3-transitions.json").read_text())["rounded_seconds"]
 _, streams = next(islice(recordings(), 2, None))
 angles = {round(p["seconds_elapsed"]): p["bearing"] for p in streams["LocationGps"]}
 bearing = [angles[t] for t in range(72, 93)]

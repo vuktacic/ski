@@ -1,5 +1,6 @@
 """Prepare masked Slopes windows and benchmark deterministic motion reconstruction."""
 
+from local_paths import RECONSTRUCTION
 from collections import Counter
 from itertools import pairwise
 import json
@@ -98,7 +99,7 @@ def main():
         day: "train" if i < 14 else "validation" if i < 17 else "test"
         for i, day in enumerate(days)
     }
-    folder = Path("internal-docs/reconstruction")
+    folder = (RECONSTRUCTION)
     folder.mkdir(parents=True, exist_ok=True)
     manifest = folder / "split.json"
     if manifest.exists() and json.loads(manifest.read_text()) != split:
