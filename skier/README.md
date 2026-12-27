@@ -19,3 +19,9 @@ Install SciPy in the project environment. Run `python -m skier.demand` to genera
 ## Scripted replay
 
 Run `python -m skier.replay` and open `internal-docs/artifacts/physics/replay.html`. Both skiers use the same feedback law on a synthetic 20° plane with explicit grip settings of 1.0 and 0.6. The 70 kg mass and provisional drag area of 0.4375 m² preserve the earlier drag area per kilogram. The replay is a controller test, not learned behavior.
+
+## Cypress heightfield replay
+
+Run `python -m skier.mountain` from the project root using MuJoCo, NumPy, SciPy, rasterio and pyproj. Requires the private frozen v1 dataset, plus the terrain build's elevation and canopy rasters. Open `internal-docs/artifacts/physics/mountain.html` to compare both controllers with the recorded track. See [terrain attribution](../terrain/ATTRIBUTION.md).
+
+The pilot uses 20 seconds of Cypress run 6 from January 18, 2025. Only the initial measured position and velocity enter the controller. The test patch and compass goal were chosen with knowledge of the recorded route. The skier is a single rigid body with three translation joints, frictionless MuJoCo normal contact and explicit tangent forces. Its effective grip uses a static normal load approximation. The 8 m Gaussian smoothing scale is an experiment setting, not a measured snow surface. The canopy layer is an obstacle proxy, not a trail map. There is no collision geometry for trees.
