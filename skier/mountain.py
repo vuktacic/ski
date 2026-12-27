@@ -16,11 +16,9 @@ R = 0.45
 
 
 def recorded():
-    from pyproj import Transformer
     from dataset.loader import connect
     from dataset.quality import FROZEN
 
-    project = Transformer.from_crs(4326, 3157, always_xy=True)
     with connect(FROZEN) as db:
         rows = list(
             db.execute("""SELECT * FROM assessed JOIN runs USING(run_id)
@@ -29,6 +27,13 @@ def recorded():
         )
     if len(rows) != 21 or len(set(r["run_id"] for r in rows)) != 1:
         raise ValueError("Expected the measured Cypress pilot segment")
+    return project_fixes(rows)
+
+
+def project_fixes(rows):
+    from pyproj import Transformer
+
+    project = Transformer.from_crs(4326, 3157, always_xy=True)
     gps = []
     for r in rows:
         xy = np.array(project.transform(r["lon"], r["lat"]))

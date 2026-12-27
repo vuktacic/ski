@@ -1,0 +1,47 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Cypress · trail comparison</title>
+<style>
+body{margin:0;background:#0e1b29;color:#e8f2fc;font:14px system-ui;font-variant-numeric:tabular-nums}main{max-width:860px;margin:auto;padding:15px}header,nav{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}h2{font-size:19px;margin:0}p,small{color:#bccede;line-height:1.4}select,button{background:#1c3245;color:inherit;border:1px solid #4c6378;padding:6px;border-radius:5px;font:inherit;max-width:100%}canvas{width:100%;display:block;background:#172b3b;border-radius:7px;margin:10px 0}table{width:100%;text-align:right;border-collapse:collapse;font-size:13px}td,th{padding:5px 3px;border-bottom:1px solid #26394c}th{font-weight:500;color:#acc3d6}td:first-child,th:first-child{text-align:left}input{flex:1;accent-color:#51d9ba}a{color:inherit}footer{font-size:11px;color:#9bb0c1;margin-top:12px}
+</style>
+<main><header><h2>Cypress · trail comparison</h2><select aria-label="Choose run"></select></header>
+<p id="summary"></p><nav><button id="best">Largest corridor gain</button><button id="far">Largest GPS error</button><button id="loss">Largest corridor loss</button></nav>
+<canvas width=1360 height=580></canvas>
+<nav><button id="go">Play</button><input aria-label="Time" type=range min=0 max=400 value=400><b></b></nav>
+<table><thead><tr><th>Full segment</th><th>Inside corridor</th><th>Blocked</th><th>Mean GPS gap</th><th>Peak gap</th></tr></thead><tbody></tbody></table>
+<small>Light blue = open within 20 m of a mapped downhill line. Grey = other open ground. Green = canopy, obstacle or slope above 40°. Black = unknown. North up. Both simulations use the starting heading as the compass goal.</small>
+<footer>Simulation only · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Contains information licensed under the Open Government Licence – Metro Vancouver and the Open Government Licence – Canada. Modified terrain.</footer></main>
+<script>
+const all=__DATA__, $=s=>document.querySelector(s),pick=$('select'),bar=$('input'),c=$('canvas').getContext('2d'),bg=document.createElement('canvas'),names=['Measured GPS','Canopy only','Trail corridor'],inks=['#0062b6','#b94908','#59259e'],text=['#63bdff','#ffad65','#ceabff']
+c.scale(2,2)
+let r,sets,scale,offX,offY,raf,zero
+all.forEach((v,i)=>pick.add(new Option(v.day+' · Run '+v.run,i)))
+function stats(a){return [a.reference,a.modes.canopy.stats,a.modes.corridor.stats]}
+function pct(s){return (100*s.in20/s.count).toFixed(1)+'%'}
+$('#summary').textContent=all.length+' paired runs · fully inside for '+all.filter(a=>stats(a)[1].in20===stats(a)[1].count).length+' canopy runs and '+all.filter(a=>stats(a)[2].in20===stats(a)[2].count).length+' corridor runs.'
+function stop(){cancelAnimationFrame(raf);raf=null;$('#go').textContent='Play'}
+function load(i){
+ stop();pick.value=i;r=all[i];sets=[r.gps,r.modes.canopy.frames,r.modes.corridor.frames]
+ bg.width=r.grid[0].length;bg.height=r.grid.length;let g=bg.getContext('2d')
+ r.grid.forEach((row,y)=>{for(let x=0;x<row.length;x++){g.fillStyle=['#adb8c0','#e0f2ff','#54857c','#152531'][+row[x]];g.fillRect(x,y,1,1)}})
+ scale=Math.min(680/bg.width,290/bg.height);offX=(680-bg.width*scale)/2;offY=(290-bg.height*scale)/2
+ $('tbody').innerHTML=stats(r).map((v,j)=>'<tr><td style="color:'+text[j]+'">● '+names[j]+'</td><td>'+pct(v)+'</td><td>'+(100*v.blocked/v.count).toFixed(1)+'%</td><td>'+(j?v.mean.toFixed(1)+' m':'—')+'</td><td>'+(j?v.peak.toFixed(1)+' m':'—')+'</td></tr>').join('')
+ draw(400)
+}
+function xy(row){return [offX+(row[1]-r.west)*scale,offY+(r.north-row[2])*scale]}
+function draw(i){
+ bar.value=i;let t=i/20;$('b').textContent=t.toFixed(2)+' s'
+ c.clearRect(0,0,680,290);c.drawImage(bg,offX,offY,bg.width*scale,bg.height*scale)
+ sets.forEach((rows,j)=>{
+ const points=rows.filter(a=>a[0]<=t).map(xy),idx=points.length
+ if(idx<rows.length){let a=rows[idx-1],b=rows[idx],q=(t-a[0])/(b[0]-a[0]);points.push(xy(a.map((x,k)=>x+q*(b[k]-x))))}
+ c.beginPath();points.forEach(a=>c.lineTo(...a));c.strokeStyle=inks[j];c.lineWidth=j===1?4:2.5;c.setLineDash(j===2?[5,3]:[]);c.stroke();c.setLineDash([])
+ c.beginPath();c.arc(...points.at(-1),4.5,0,7);c.fillStyle=inks[j];c.fill();c.strokeStyle='white';c.lineWidth=1;c.stroke()
+ })
+ c.fillStyle='#102339';c.fillRect(7,7,82,22);c.fillStyle='white';c.font='12px system-ui';c.fillText('N ↑   '+Math.round(50/scale)+' m',13,21);c.fillRect(13,25,50,2)
+}
+pick.onchange=()=>load(+pick.value);bar.oninput=()=>{stop();draw(+bar.value)}
+$('#best').onclick=()=>load(0);$('#loss').onclick=()=>load(all.length-1)
+$('#far').onclick=()=>load(all.indexOf(all.reduce((a,b)=>stats(a)[2].mean>stats(b)[2].mean?a:b)))
+function tick(now){let i=Math.max(0,Math.min(400,Math.floor((now-zero)/50)));draw(i);if(i===400)stop();else raf=requestAnimationFrame(tick)}
+$('#go').onclick=()=>{if(raf)return stop();zero=performance.now()-(+bar.value%400)*50;$('#go').textContent='Pause';raf=requestAnimationFrame(tick)}
+load(0)
+</script>
