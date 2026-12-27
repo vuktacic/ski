@@ -15,3 +15,7 @@ The demand chart also estimates longitudinal resistance in m/s². Adjust glide a
 ## Resistance quantiles
 
 Install SciPy in the project environment. Run `python -m skier.demand` to generate the interval CSV including surface speed squared, then `python -m skier.quantiles`. Open `internal-docs/artifacts/physics/quantiles.html` for the chart. The accompanying JSON contains coefficients from all days together and each leave-one-day-out fit. The regression uses total inferred resistance before subtracting any drag or glide. Drag area is conditional on assumed mass and air density. Low percentiles can include sensor error and braking.
+
+## Scripted replay
+
+Run `python -m skier.replay` and open `internal-docs/artifacts/physics/replay.html`. Both skiers use the same feedback law on a synthetic 20° plane with explicit grip settings of 1.0 and 0.6. The 70 kg mass and provisional drag area of 0.4375 m² preserve the earlier drag area per kilogram. The replay is a controller test, not learned behavior.

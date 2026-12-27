@@ -1,0 +1,48 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>MuJoCo · linked turns</title>
+<style>
+body{margin:0;background:#0d1b29;color:#edf5fe;font:14px system-ui;font-variant-numeric:tabular-nums}main{max-width:930px;margin:auto;padding:16px}header,nav,section{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h2{margin:0;font-size:19px}small,p{color:#b5c9dc;line-height:1.5}button,select{background:#20384b;border:1px solid #436079;color:inherit;border-radius:6px;padding:7px 11px;font:inherit;cursor:pointer}button:first-child{background:#127567;min-width:74px}canvas{width:100%;display:block;border-radius:8px;margin:12px 0}input{flex:1;min-width:100px;accent-color:#45cfbc}article{flex:1;background:#172d40;border-radius:8px;padding:10px 14px;min-width:210px}article b{float:right}section{margin-top:10px}meter{width:100%;height:14px}p{margin:10px 0 0;font-size:13px}strong{font-size:16px}
+</style>
+<main><header><h2>Linked turns · MuJoCo</h2><small>70 kg　/　20° plane　/　scripted controls</small></header>
+<canvas width=1360 height=432 aria-label="Overhead path on slope, downhill to the right"></canvas>
+<nav><button id="play">Play</button><button id="reset">↺</button><input type="range" aria-label="Time" min=0 max=650 value=330><strong></strong><select aria-label="Playback rate"><option value=".5">½×</option><option selected value="1">1×</option><option value="2">2×</option></select></nav>
+<section><article></article><article></article></section>
+<canvas width=1360 height=232 aria-label="Speed against time"></canvas>
+<nav><button data-i="0">Traverse</button><button data-i="50">Linked turns</button><button data-i="525">Brake</button><button data-i="650">Finish</button></nav>
+<p>The same controller targets 11 m/s through the turns and brakes at 21 s. Faint lines show the full paths. Grip used includes steering and braking. A stopped skier still needs force to stay put.</p></main>
+<script>
+const runs=__RUNS__,colors=['#28e0cc','#ffb569'],names=['Grip 1.0','Grip 0.6'], $=s=>document.querySelector(s),slider=$('input')
+const [map,plot]=Array.from(document.querySelectorAll('canvas'),e=>{let c=e.getContext('2d');c.scale(2,2);c.font='12px system-ui';c.lineJoin='round';return c})
+function line(c,pts,color,width=1){c.strokeStyle=color;c.lineWidth=width;c.beginPath();pts.forEach(([x,y])=>c.lineTo(x,y));c.stroke()}
+function label(c,txt,x,y,color='#afc6d8'){c.fillStyle=color;c.fillText(txt,x,y)}
+const path=r=>[35+r[1]*3,165-r[2]*3],speed=r=>Math.hypot(r[3],r[4]),sx=t=>38+24*t
+function draw(i){
+ slider.value=i;$('strong').textContent=(i/25).toFixed(2)+' s'
+ map.fillStyle='#172e42';map.fillRect(0,0,680,216)
+ for(let x=0;x<=200;x+=10){let m=35+x*3;line(map,[[m,30],[m,180]],x%50?'#213c52':'#33536b');if(!(x%50))label(map,x+' m',m-9,201)}
+ for(let y=45;y<=165;y+=30)line(map,[[35,y],[650,y]],'#284358')
+ label(map,'OVERHEAD   /   DOWNHILL   →',20,20)
+ label(map,i<50?'Traverse':i<525?'Linked turns':i<626?'Braking':'Stopped',563,20,'#fff')
+ plot.clearRect(0,0,680,116)
+ for(let v of [0,5,10]){line(plot,[[38,91-v*5],[662,91-v*5]],'#2b4559');label(plot,v,12,95-v*5)}
+ for(let t of [0,5,10,15,21,26])label(plot,t+'s',sx(t)-8,109)
+ label(plot,'Speed · m/s',10,15);label(plot,'Full brake',sx(21)+5,15)
+ line(plot,[[sx(21),20],[sx(21),91]],'#bbcad6')
+ runs.forEach((frames,j)=>{
+ const f=frames[i],color=colors[j],v=speed(f)
+ line(map,frames.map(path),color+'45',2);line(map,frames.slice(0,i+1).map(path),color,2.5)
+ const [x,y]=path(f);map.save();map.translate(x,y);map.rotate(Math.atan2(-f[4],f[3]));map.fillStyle=color;map.strokeStyle='#102335';map.lineWidth=1.5;map.beginPath()
+ if(v<.01)map.arc(0,0,5,0,7);else{map.moveTo(10,0);map.lineTo(-7,-6);map.lineTo(-4,0);map.lineTo(-7,6);map.closePath()}map.fill();map.stroke();map.restore()
+ line(plot,frames.map(r=>[sx(r[0]),91-speed(r)*5]),color,2)
+ document.querySelectorAll('article')[j].innerHTML='<strong style="color:'+color+'">'+names[j]+'</strong><b>'+v.toFixed(1)+' m/s</b><br><small>'+f[1].toFixed(1)+' m downhill　·　'+(100*f[7]).toFixed(0)+'% grip used</small><div style="height:4px;background:#355067;margin-top:7px"><div style="background:'+color+';height:4px;width:'+100*f[7]+'%"></div></div>'
+ })
+ line(plot,[[sx(i/25),22],[sx(i/25),91]],'#fff',1.5)
+}
+let raf,last,frame,preview=true
+function pause(){cancelAnimationFrame(raf);raf=null;$('#play').textContent='Play'}
+function tick(now){frame+=Math.max(0,now-last)*.025*+$('select').value;last=now;draw(Math.min(650,Math.floor(frame)));if(frame>=650)pause();else raf=requestAnimationFrame(tick)}
+$('#play').onclick=()=>{if(raf)return pause();frame=preview?0:+slider.value%650;preview=false;last=performance.now();$('#play').textContent='Pause';raf=requestAnimationFrame(tick)}
+slider.oninput=()=>{preview=false;pause();draw(+slider.value)}
+$('#reset').onclick=()=>{preview=false;pause();draw(0)}
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{preview=false;pause();draw(+b.dataset.i)})
+draw(330)
+</script>
