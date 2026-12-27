@@ -1,0 +1,269 @@
+[
+ {
+  "name": "West Vancouver Area Bare Earth LiDAR 2022",
+  "publisher": "Metro Vancouver",
+  "licence": "Open Government Licence - Metro Vancouver",
+  "licence_url": "https://open-data-portal-metrovancouver.hub.arcgis.com/pages/Open%20Government%20Licence",
+  "horizontal": "EPSG:3157",
+  "vertical": "CGVD28GVRD2018",
+  "url": "https://metrovancouver.maps.arcgis.com/sharing/rest/content/items/667c20da2d5242edb410b30189d06f8c/data",
+  "files": [
+   {
+    "path": "mv2022/483000_5469000.las",
+    "member": "483000_5469000.las",
+    "bytes": 79508428,
+    "sha256": "29fe2abe4f105e965373fd42632e23fb6d7d939b0207c9960b6fd89d0c03a786"
+   },
+   {
+    "path": "mv2022/483000_5470500.las",
+    "member": "483000_5470500.las",
+    "bytes": 70876468,
+    "sha256": "0b13f15f6ecc094b7e78ef00f53974116b9acdb4de66f89887e3faeba2f4e782"
+   },
+   {
+    "path": "mv2022/483000_5472000.las",
+    "member": "483000_5472000.las",
+    "bytes": 46938898,
+    "sha256": "e6f46b5bc96acc549e2a0b0dc4bddde6c95bea5ff79dca1abe2c2a7d7dca64c4"
+   },
+   {
+    "path": "mv2022/484500_5469000.las",
+    "member": "484500_5469000.las",
+    "bytes": 60591598,
+    "sha256": "cc1f0ec5e083f52d5ba78581fedfb3ab3567de8fdb4cb4cbfa71fb85ef1b9481"
+   },
+   {
+    "path": "mv2022/484500_5470500.las",
+    "member": "484500_5470500.las",
+    "bytes": 109669888,
+    "sha256": "55457126166d5e88c8484c8781df83394e0ada0fa2ce4b48dfbc3d90fb898c01"
+   },
+   {
+    "path": "mv2022/484500_5472000.las",
+    "member": "484500_5472000.las",
+    "bytes": 80693308,
+    "sha256": "c283e2dfc3b4d93b40e676b307c49823a80b25595c22d1607d2aaa83ac0fedb8"
+   },
+   {
+    "path": "mv2022/486000_5469000.las",
+    "member": "486000_5469000.las",
+    "bytes": 67907278,
+    "sha256": "0b981709a02c140dba0f564c700a8f9d29c6ee3ec9b47971e80b91203365e33e"
+   },
+   {
+    "path": "mv2022/486000_5470500.las",
+    "member": "486000_5470500.las",
+    "bytes": 64127458,
+    "sha256": "ca9b086d7b21bcd1e48a17a3fd3247559c3672e9ec6111de33cae53f3115181c"
+   },
+   {
+    "path": "mv2022/486000_5472000.las",
+    "member": "486000_5472000.las",
+    "bytes": 67978108,
+    "sha256": "1e0f4de17c4416c4c83657cf62761e95d483bc5bcb963e8ee8618ac86fc3e608"
+   },
+   {
+    "path": "mv2022/487500_5469000.las",
+    "member": "487500_5469000.las",
+    "bytes": 46066618,
+    "sha256": "a6eb645bb98af8d0c80b4be00016119b3f2c844e5f852dbec296abd0a10be5e1"
+   },
+   {
+    "path": "mv2022/487500_5470500.las",
+    "member": "487500_5470500.las",
+    "bytes": 24791818,
+    "sha256": "f7ad209e196907911b4150b16f06c8f19ad9cfaa6eb5b233f795577061a948d7"
+   },
+   {
+    "path": "mv2022/487500_5472000.las",
+    "member": "487500_5472000.las",
+    "bytes": 20249548,
+    "sha256": "c64d93a9b69d3b64660d58ccb0c56fd0473a7281cf27366df2e9b7ea4638f8e4"
+   }
+  ]
+ },
+ {
+  "name": "West Vancouver Area Classified LiDAR 2022",
+  "publisher": "Metro Vancouver",
+  "licence": "Open Government Licence - Metro Vancouver",
+  "licence_url": "https://open-data-portal-metrovancouver.hub.arcgis.com/pages/Open%20Government%20Licence",
+  "horizontal": "EPSG:3157",
+  "vertical": "CGVD28GVRD2018",
+  "url": "https://metrovancouver.maps.arcgis.com/sharing/rest/content/items/e7044067fc2e4e6499558b33030bcd17/data",
+  "files": [
+   {
+    "path": "mv2022cls/483000_5469000.las",
+    "member": "483000_5469000.las",
+    "bytes": 1536558778,
+    "sha256": "470507c097c871f32026a3c6f4aa9b92ec95a4603283693bbf74f28695e27266"
+   },
+   {
+    "path": "mv2022cls/483000_5470500.las",
+    "member": "483000_5470500.las",
+    "bytes": 865443418,
+    "sha256": "5b2ef29b6d61a0d63c82f06fcaad5b4970220de60ba962d2c9b5d689cfe77fb7"
+   },
+   {
+    "path": "mv2022cls/483000_5472000.las",
+    "member": "483000_5472000.las",
+    "bytes": 952069948,
+    "sha256": "5d7adbd19e9caf254b814f95ed10241fef282317ae858e382bda0c417af25983"
+   },
+   {
+    "path": "mv2022cls/484500_5469000.las",
+    "member": "484500_5469000.las",
+    "bytes": 1420287658,
+    "sha256": "a27e3cd689ebea669a72520af0763f85406275c207ce25a8abcf496a5eca1766"
+   },
+   {
+    "path": "mv2022cls/484500_5470500.las",
+    "member": "484500_5470500.las",
+    "bytes": 606367708,
+    "sha256": "dbaaabb452594a057fa05f2c39f9cbf65453d27d64db6e82a6888ba970da30cc"
+   },
+   {
+    "path": "mv2022cls/484500_5472000.las",
+    "member": "484500_5472000.las",
+    "bytes": 689833138,
+    "sha256": "f7cbb08bea2eb7ea4efe1255b938eaed79bdb429f3e801436d8deb34b470324f"
+   },
+   {
+    "path": "mv2022cls/486000_5469000.las",
+    "member": "486000_5469000.las",
+    "bytes": 1205480098,
+    "sha256": "2ce4d872d7e5b5ffb1b64f21cc2cebf24c32fda66b9929dd26fe8cf370a755fb"
+   },
+   {
+    "path": "mv2022cls/486000_5470500.las",
+    "member": "486000_5470500.las",
+    "bytes": 680455258,
+    "sha256": "48c99188ed6c8bd95a3cd381e824b3c6967fac8ddd01acdad0c165df82fb0b60"
+   },
+   {
+    "path": "mv2022cls/486000_5472000.las",
+    "member": "486000_5472000.las",
+    "bytes": 645058828,
+    "sha256": "3f18ae7ffa6e6f6082abacb21088e08cd836a0128e8ad295039a19e222655dc2"
+   },
+   {
+    "path": "mv2022cls/487500_5469000.las",
+    "member": "487500_5469000.las",
+    "bytes": 939395998,
+    "sha256": "b1a5b0d1d86dbd2f56f073fdff25d49671e038b673403a6c7d2584479d16a4ab"
+   },
+   {
+    "path": "mv2022cls/487500_5470500.las",
+    "member": "487500_5470500.las",
+    "bytes": 328972798,
+    "sha256": "247256cd4eb60b85e447044826819c3253ee8e0749134820878022287c96c3fe"
+   },
+   {
+    "path": "mv2022cls/487500_5472000.las",
+    "member": "487500_5472000.las",
+    "bytes": 327002788,
+    "sha256": "a347bf8fe9b3f36fdd3ac3802310275202f51dca6139c3daaa6b5305978cbd71"
+   }
+  ]
+ },
+ {
+  "name": "Watershed West Area Classified LiDAR 2024",
+  "publisher": "Metro Vancouver",
+  "licence": "Open Government Licence - Metro Vancouver",
+  "licence_url": "https://open-data-portal-metrovancouver.hub.arcgis.com/pages/Open%20Government%20Licence",
+  "horizontal": "EPSG:3157",
+  "vertical": "CGVD28GVRD2018",
+  "url": "https://metrovancouver.maps.arcgis.com/sharing/rest/content/items/60d63216990748dfbb011bb20d794d3d/data",
+  "files": [
+   {
+    "path": "ws2024/483000_5472000.laz",
+    "member": "483000_5472000.laz",
+    "bytes": 4429,
+    "sha256": "0c22eef132f8dac7a4d44c718736417c33f773d5638c941caf6cc86f13b6db29"
+   },
+   {
+    "path": "ws2024/483000_5473500.laz",
+    "member": "483000_5473500.laz",
+    "bytes": 26416100,
+    "sha256": "a3a4195dcc1b8cda5d3c57af1dc640c64dfde9ab7207313d95f82d9f517a45fc"
+   },
+   {
+    "path": "ws2024/484500_5472000.laz",
+    "member": "484500_5472000.laz",
+    "bytes": 175081027,
+    "sha256": "383a1adb56cdd6695530f4c986577c360d9db04e6452dc32744cd25a42e23c3c"
+   },
+   {
+    "path": "ws2024/484500_5473500.laz",
+    "member": "484500_5473500.laz",
+    "bytes": 479828544,
+    "sha256": "3f056a796536851404150e77b57a5f5b99eb5737149f2a7389507c4937682358"
+   },
+   {
+    "path": "ws2024/486000_5472000.laz",
+    "member": "486000_5472000.laz",
+    "bytes": 372914739,
+    "sha256": "395929b20a9be2995961d7d02b5770b45bb3473517cf65395348428d485be6cc"
+   },
+   {
+    "path": "ws2024/486000_5473500.laz",
+    "member": "486000_5473500.laz",
+    "bytes": 648179530,
+    "sha256": "b2292caf28e5df9f5499227e6b2027a434727bfd393a3578b4b88764195410dc"
+   },
+   {
+    "path": "ws2024/487500_5472000.laz",
+    "member": "487500_5472000.laz",
+    "bytes": 613985726,
+    "sha256": "a911a7ee75985fa4b49f520e3c67586c204ef3a6ebdf5cbd25b1cb0f6464846f"
+   },
+   {
+    "path": "ws2024/487500_5473500.laz",
+    "member": "487500_5473500.laz",
+    "bytes": 772395830,
+    "sha256": "a3b7b9c2cff782ff5ea40c110c47ee058717766a7f051e5bce15d1ceeafe95d5"
+   }
+  ]
+ },
+ {
+  "name": "HRDEM 1 m, Vancouver Island Sunshine Coast 2018, tile w_1_147",
+  "publisher": "Natural Resources Canada",
+  "licence": "Open Government Licence - Canada",
+  "licence_url": "https://open.canada.ca/en/open-government-licence-canada",
+  "horizontal": "EPSG:3157",
+  "vertical": "CGVD2013 (EPSG:6647)",
+  "files": [
+   {
+    "path": "dtm_1m_utm10_w_1_147.tif",
+    "url": "https://ftp.maps.canada.ca/pub/elevation/dem_mne/highresolution_hauteresolution/dtm_mnt/1m/BC/Vancouver_Island_Sunshine_Coast_2018/utm10/dtm_1m_utm10_w_1_147.tif",
+    "bytes": 137094887,
+    "sha256": "f96747fcc662df09e41f668d91d4f0a659a864e492ef0dbbb1f4fb52f7a4db26"
+   },
+   {
+    "path": "dsm_1m_utm10_w_1_147.tif",
+    "url": "https://ftp.maps.canada.ca/pub/elevation/dem_mne/highresolution_hauteresolution/dsm_mns/1m/BC/Vancouver_Island_Sunshine_Coast_2018/utm10/dsm_1m_utm10_w_1_147.tif",
+    "bytes": 136141504,
+    "sha256": "cf3ed7462803edee8e5be8ccadf0c724a89fca410ededc835957a4da9884cef3"
+   }
+  ]
+ },
+ {
+  "name": "Geoid models CGG2013a and HT2_2010v70 (PROJ data distribution)",
+  "publisher": "Natural Resources Canada",
+  "licence": "Open Government Licence - Canada",
+  "licence_url": "https://github.com/OSGeo/PROJ-data/blob/master/ca_nrc/ca_nrc_README.txt",
+  "files": [
+   {
+    "path": "ca_nrc_CGG2013an83.tif",
+    "url": "https://cdn.proj.org/ca_nrc_CGG2013an83.tif",
+    "bytes": 11031336,
+    "sha256": "a129e9e9b023bb5c7133b3a91e41f1d528892fc28e99dcecb251cd71292968cb"
+   },
+   {
+    "path": "ca_nrc_HT2_2010v70.tif",
+    "url": "https://cdn.proj.org/ca_nrc_HT2_2010v70.tif",
+    "bytes": 2825243,
+    "sha256": "5033fa377cb734a99a849b11bf6f8e99ec998b131224969f00f22f966456b773"
+   }
+  ]
+ }
+]
