@@ -26,7 +26,7 @@ Files, URLs, sizes and SHA-256 hashes are in `sources.json`. MRDEM is revised in
 
 - 5 × 5 km, 1 m cells, E 483000–488000, N 5469500–5474500.
 - Horizontal: EPSG:3157, NAD83(CSRS) UTM zone 10N. North is grid north.
-- Vertical: CGVD2013 metres (EPSG:6647). Metro Vancouver heights are published in CGVD28 and were raised 0.17–0.21 m using the two geoid models.
+- Vertical: CGVD2013 metres (EPSG:6647). Metro Vancouver heights are published in CGVD28GVRD2018 and were raised 0.17–0.21 m using the two geoid models for standard CGVD28. The publisher says the two versions typically differ by 1–2 cm.
 - Local frame: x east, y north, z up, metres, no exaggeration. The origin is E 485500, N 5472000, height 0. GLB files are y-up, so (east, north, up) = (x, −z, y).
 
 ## Accuracy
