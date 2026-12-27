@@ -1,0 +1,47 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cypress · free skiing</title>
+<style>
+body{background:#0c1b29;color:#edf5ff;font:14px system-ui;font-variant-numeric:tabular-nums;margin:0}main{max-width:920px;margin:auto;padding:15px}nav{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}h2{margin:0;font-size:20px}p,small{color:#bfcedd;line-height:1.45}canvas{display:block;width:100%;border-radius:8px;margin:10px 0}button,select{background:#20394e;border:1px solid #4f6a85;color:white;font:inherit;padding:6px;border-radius:6px}input{accent-color:#50dccc;flex:1;min-width:80px}table{width:100%;border-collapse:collapse;font-size:13px;text-align:right;margin:8px 0 12px}th,td{padding:4px;border-bottom:1px solid #2b4154}th{color:#b7ccdf;font-weight:400}td:first-child,th:first-child{text-align:left}footer{margin-top:8px;color:#9fb3c6;font-size:11px}a{color:inherit}i{background:#3a5164;display:block;height:6px;width:100%}em{display:block;height:6px}#play{background:#0d7468;min-width:65px}</style>
+<main><nav><h2>Cypress · free skiing</h2><select aria-label="Ski segment"></select></nav>
+<p id="summary"></p><nav><button id="gain">Largest improvement</button><button id="risk">Most obstacle exposure</button><label><input id="ref" type=checkbox> Show GPS</label></nav>
+<canvas width=1360 height=560></canvas>
+<nav><button id="play">Play</button><input id="bar" type=range min=0 max=400 value=400 aria-label="Time"><b></b></nav>
+<table><thead><tr><th>Selected run</th><th>Blocked or unknown</th><th>Mean speed</th><th>Drop</th></tr></thead><tbody></tbody></table>
+<small>Light blue = trail corridor · grey = open · green = blocked · black = unknown. Red marks flagged samples on the new path. North up. These are map checks, not physical collisions.</small>
+<footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Contains information licensed under the Open Government Licence – Metro Vancouver and the Open Government Licence – Canada. Modified terrain.</footer></main>
+<script>
+const all=__DATA__, $=s=>document.querySelector(s),pick=$('select'),bar=$('#bar'),c=$('canvas').getContext('2d'),bg=document.createElement('canvas'),names=['Canopy only','Trail corridor','Lookahead'],inks=['#824eae','#c35000','#0059a9'],text=['#d1aaff','#ffb16b','#57ccff']
+c.scale(2,2)
+let r,sets,scale,offX,offY,raf,zero
+all.forEach((v,i)=>pick.add(new Option(v.day+' · Run '+v.run,i)))
+function hits(m){return m.stats.blocked+m.stats.unknown}
+$('#summary').textContent=all.length+' descents · '+all.filter(a=>!hits(a.modes.avoid)).length+' without flagged samples using lookahead. Select a run to compare paths.'
+function stop(){cancelAnimationFrame(raf);raf=null;$('#play').textContent='Play'}
+function load(i){
+ stop();pick.value=i;r=all[i];sets=[r.modes.canopy,r.modes.corridor,r.modes.avoid]
+ bg.width=r.grid[0].length;bg.height=r.grid.length;let g=bg.getContext('2d')
+ r.grid.forEach((row,y)=>{for(let x=0;x<row.length;x++){g.fillStyle=['#adb8c0','#e0f2ff','#54857c','#152531','#172b3b'][+row[x]];g.fillRect(x,y,1,1)}})
+ scale=Math.min(680/bg.width,280/bg.height);offX=(680-bg.width*scale)/2;offY=(280-bg.height*scale)/2
+ $('tbody').innerHTML=sets.map((m,j)=>'<tr><td style="color:'+text[j]+'">● '+names[j]+'</td><td>'+hits(m)+' / '+m.stats.count+'<i><em style="background:'+text[j]+';width:'+100*hits(m)/m.stats.count+'%"></em></i></td><td>'+m.stats.speed.toFixed(1)+' m/s</td><td>'+m.stats.drop.toFixed(1)+' m</td></tr>').join('')
+ draw(400)
+}
+function xy(a){return [offX+(a[1]-r.west)*scale,offY+(r.north-a[2])*scale]}
+function draw(i){
+ bar.value=i;$('b').textContent=(i/20).toFixed(2)+' s'
+ c.fillStyle='#172b3b';c.fillRect(0,0,680,280);c.drawImage(bg,offX,offY,bg.width*scale,bg.height*scale)
+ sets.forEach((m,j)=>{
+ let frames=m.frames.slice(0,i+1)
+ c.beginPath();frames.forEach(a=>c.lineTo(...xy(a)));c.strokeStyle=inks[j];c.lineWidth=j===0?4:2.5;c.setLineDash(j===1?[6,3]:[]);c.stroke();c.setLineDash([])
+ if(j===2)for(let f of frames)if(+r.grid[Math.floor(r.north-f[2])][Math.floor(f[1]-r.west)]>=2){c.fillStyle='#ff3333';c.beginPath();c.arc(...xy(f),2.5,0,7);c.fill()}
+ c.beginPath();c.arc(...xy(frames.at(-1)),4,0,7);c.fillStyle=inks[j];c.fill();c.strokeStyle='white';c.lineWidth=1;c.stroke()
+ })
+ if($('#ref').checked)for(let v of r.gps){c.fillStyle='#17202b';c.beginPath();c.arc(...xy(v),2,0,7);c.fill()}
+ c.fillStyle='#102339';c.fillRect(7,7,82,22);c.fillStyle='white';c.font='12px system-ui';c.fillText('N ↑   '+Math.round(50/scale)+' m',13,21);c.fillRect(13,25,50,2)
+}
+pick.onchange=()=>load(+pick.value);bar.oninput=()=>{stop();draw(+bar.value)}
+$('#ref').onchange=()=>draw(+bar.value)
+$('#gain').onclick=()=>load(0)
+$('#risk').onclick=()=>load(all.indexOf(all.reduce((a,b)=>hits(a.modes.avoid)>hits(b.modes.avoid)?a:b)))
+function tick(now){let i=Math.max(0,Math.min(400,Math.floor((now-zero)/50)));draw(i);if(i===400)stop();else raf=requestAnimationFrame(tick)}
+$('#play').onclick=()=>{if(raf)return stop();zero=performance.now()-(+bar.value%400)*50;$('#play').textContent='Pause';raf=requestAnimationFrame(tick)}
+load(0)
+</script>

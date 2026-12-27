@@ -1,8 +1,10 @@
 """Cypress trail proxies and measured-start controller comparisons."""
 
+import argparse
 import hashlib
 import json
 from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +20,7 @@ from local_paths import ARTIFACTS
 from terrain import NODATA, ORIGIN, OUT
 from terrain.surface import Terrain
 
+from .avoidance import Planner
 from .mountain import project_fixes, simulate, surface
 
 ROOT = ARTIFACTS / "physics/corridors"
@@ -101,7 +104,7 @@ def measured_starts():
                 yield r["day"], r["run_number"], w[0]["seq"], project_fixes(w)
 
 
-def trial(item):
+def trial(item, avoid=False):
     day, num, seq, gps = item
     x, y = np.round(gps[0, 1:3]).astype(int)
     bounds = (x - 330, y - 330, x + 330, y + 330)
@@ -155,11 +158,18 @@ def trial(item):
         )
 
     result["reference"] = score(gps[:, 1:3])
-    for name, allowed in zip(MODES, (open_ground, mask == 1)):
-        clearance = distance_transform_edt(np.pad(allowed, 1))[1:-1, 1:-1]
-        frames, stats = simulate(
-            ground, gps[0], duration=20, azimuth=az, clearance=clearance
-        )
+    if avoid:
+        options = {"avoid": {"planner": Planner(ground, mask)}}
+    else:
+        options = {
+            name: {
+                "azimuth": az,
+                "clearance": distance_transform_edt(np.pad(allowed, 1))[1:-1, 1:-1],
+            }
+            for name, allowed in zip(MODES, (open_ground, mask == 1))
+        }
+    for name, kwargs in options.items():
+        frames, stats = simulate(ground, gps[0], duration=20, **kwargs)
         t = frames[:, 0]
         common = gps[gps[:, 0] <= t[-1] + 1e-6]
         pos = np.column_stack(
@@ -190,17 +200,18 @@ def trial(item):
     return result
 
 
-def run():
-    ROOT.mkdir(exist_ok=True, parents=True)
+def run(avoid=False):
+    folder = ROOT.parent / "avoidance" if avoid else ROOT
+    folder.mkdir(exist_ok=True, parents=True)
     jobs = list(measured_starts())
     print(len(jobs), "runs", flush=True)
     with ProcessPoolExecutor(max_workers=4) as pool:
-        for r in pool.map(trial, jobs):
+        for r in pool.map(partial(trial, avoid=avoid), jobs):
             print(r["day"], r["run"], r.get("skip", "ok"), flush=True)
-            (ROOT / f"{r['day']}-{r['run']}.json").write_text(
+            (folder / f"{r['day']}-{r['run']}.json").write_text(
                 json.dumps(r, allow_nan=False)
             )
-    (ROOT / "index.json").write_text(
+    (folder / "index.json").write_text(
         json.dumps(
             {
                 "source": hashlib.sha256(MAP.read_bytes()).hexdigest(),
@@ -211,4 +222,6 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--avoid", action="store_true")
+    run(parser.parse_args().avoid)

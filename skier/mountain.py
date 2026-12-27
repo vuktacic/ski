@@ -1,15 +1,18 @@
 """MuJoCo heightfield test on a surveyed Cypress patch. All lengths in metres."""
 
 import json
-from pathlib import Path
-from math import atan2, degrees, hypot, radians, sin, cos
-import numpy as np
-import mujoco as mj
-from scipy.ndimage import gaussian_filter, distance_transform_edt
-from terrain.surface import Terrain
-from terrain import ORIGIN, OUT, NODATA
-from .plane import Plane, forces
 from dataclasses import replace
+from math import atan2, cos, degrees, hypot, radians, sin
+from pathlib import Path
+
+import mujoco as mj
+import numpy as np
+from scipy.ndimage import distance_transform_edt, gaussian_filter
+
+from terrain import NODATA, ORIGIN, OUT
+from terrain.surface import Terrain
+
+from .plane import Plane, forces
 
 BOUNDS = (156, -365, 448, -218)
 R = 0.45
@@ -25,7 +28,7 @@ def recorded():
         WHERE resort='Cypress Mountain' AND day='2025-01-18' AND run_number=6
         AND seq BETWEEN 124 AND 144 AND observed AND eligible ORDER BY seq""")
         )
-    if len(rows) != 21 or len(set(r["run_id"] for r in rows)) != 1:
+    if len(rows) != 21 or len({r["run_id"] for r in rows}) != 1:
         raise ValueError("Expected the measured Cypress pilot segment")
     return project_fixes(rows)
 
@@ -93,7 +96,9 @@ def steer(clearance, col, row, azimuth):
     return angles[np.argmin(cost)]
 
 
-def simulate(ground, start, duration=20, azimuth=250, dt=0.002, clearance=None):
+def simulate(
+    ground, start, duration=20, azimuth=250, dt=0.002, clearance=None, planner=None
+):
     p = Plane(grip=1, dt=dt)
     m = world(ground, p)
     d = mj.MjData(m)
@@ -123,11 +128,17 @@ def simulate(ground, start, duration=20, azimuth=250, dt=0.002, clearance=None):
         u, v = d.qvel @ down, d.qvel @ side
         speed = hypot(u, v)
         p = replace(p, slope_deg=degrees(atan2(steep, n[2])))
-        if clearance is not None and i % round(0.2 / dt) == 0:
-            target = steer(clearance, x - ground.west, ground.north - y, azimuth)
-        err = atan2(d.qvel[0], d.qvel[1]) - target
-        k = 1.4 * atan2(sin(err), cos(err)) / max(speed, 2)
-        brake = np.clip((speed - 12) * 0.18, 0, 0.8)
+        if planner is not None:
+            if i % round(0.2 / dt) == 0:
+                k, brake = planner(
+                    x - ground.west, ground.north - y, *d.qvel[:2], speed, p
+                )
+        else:
+            if clearance is not None and i % round(0.2 / dt) == 0:
+                target = steer(clearance, x - ground.west, ground.north - y, azimuth)
+            err = atan2(d.qvel[0], d.qvel[1]) - target
+            k = 1.4 * atan2(sin(err), cos(err)) / max(speed, 2)
+            brake = np.clip((speed - 12) * 0.18, 0, 0.8)
         f = forces(p, (u, v), k, brake)
         # Tangential forces require contact. Drag also acts in flight.
         if d.ncon:
@@ -153,12 +164,17 @@ def simulate(ground, start, duration=20, azimuth=250, dt=0.002, clearance=None):
             )
         if i < steps:
             mj.mj_step2(m, d)
-    return np.array(frames), dict(air_s=off, longest_air_s=longest, penetration_m=deep)
+    return np.array(frames), {
+        "air_s": off,
+        "longest_air_s": longest,
+        "penetration_m": deep,
+    }
 
 
 def report():
     import rasterio
     from rasterio.windows import from_bounds
+
     from local_paths import ARTIFACTS
 
     gps = recorded()
@@ -198,17 +214,20 @@ def report():
         )
         print(stats)
         modes.append(
-            dict(stats=stats, frames=np.column_stack((frames, hits)).round(5).tolist())
+            {
+                "stats": stats,
+                "frames": np.column_stack((frames, hits)).round(5).tolist(),
+            }
         )
     folder = ARTIFACTS / "physics"
     folder.mkdir(exist_ok=True, parents=True)
-    data = dict(
-        modes=modes,
-        bounds=BOUNDS,
-        gps=gps.round(5).tolist(),
-        height=ground.z.round(1).tolist(),
-        cover=np.where(canopy == NODATA, 2, canopy > 2).astype(int).tolist(),
-    )
+    data = {
+        "modes": modes,
+        "bounds": BOUNDS,
+        "gps": gps.round(5).tolist(),
+        "height": ground.z.round(1).tolist(),
+        "cover": np.where(canopy == NODATA, 2, canopy > 2).astype(int).tolist(),
+    }
     payload = json.dumps(data, allow_nan=False)
     (folder / "mountain.json").write_text(payload)
     (folder / "mountain.html").write_text(
