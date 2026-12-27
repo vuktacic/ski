@@ -7,7 +7,7 @@ try:
     from terrain.build import align, distance_within, holes, merge, shift, trim_edge
     from terrain.ground import triangulate
     from terrain.mesh import tile_mesh, write_glb
-    from terrain.surface import Terrain as Surface
+    from terrain.surface import Terrain as Surface, smoothed
     from terrain.trees import find
 except ImportError as error:  # terrain has its own environment, see README
     raise unittest.SkipTest(f"terrain dependencies missing: {error}")
@@ -166,6 +166,21 @@ class Terrain(unittest.TestCase):
         h[50:, 50:] = NODATA
         rows, cols, height = find(h.astype(np.float32))
         self.assertEqual({(15, 15, 20), (40, 30, 12), (20, 45, 30)}, set(zip(rows, cols, height)))
+
+
+class SmoothingTest(unittest.TestCase):
+    def test_gap_only_widens_by_the_window(self):
+        r, c = np.mgrid[:20, :30]
+        z = (2.0 * r + 3.0 * c + 900).astype(np.float32)
+        expected = z.copy()
+        z[8, 12] = np.nan
+        out = smoothed(z, 5)
+        gap = np.zeros(z.shape, bool)
+        gap[6:11, 10:15] = True
+        np.testing.assert_array_equal(np.isnan(out), gap)
+        inner = ~gap
+        inner[:2] = inner[-2:] = inner[:, :2] = inner[:, -2:] = False
+        np.testing.assert_allclose(out[inner], expected[inner], atol=1e-3)
 
 
 if __name__ == "__main__":

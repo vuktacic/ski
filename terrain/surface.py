@@ -14,6 +14,16 @@ import numpy as np
 from terrain import BOUNDS, NODATA, ORIGIN, OUT
 
 
+def smoothed(z, size):
+    """Moving average. Any cell whose window touches a gap becomes a gap."""
+    from scipy.ndimage import maximum_filter, uniform_filter
+
+    gap = np.isnan(z)  # the running sum in uniform_filter would spread NaN along whole rows
+    out = uniform_filter(np.where(gap, 0, z).astype(float), size, mode="nearest").astype(z.dtype)
+    out[maximum_filter(gap, size, mode="nearest")] = np.nan
+    return out
+
+
 class Terrain:
     def __init__(self, z, west, north, cell=1.0):
         """z: north-up array, NaN for gaps. (west, north): outer corner, local metres."""
@@ -26,9 +36,7 @@ class Terrain:
         z = read(path)
         z[z == NODATA] = np.nan
         if smooth > 1:
-            from scipy.ndimage import uniform_filter
-
-            z = uniform_filter(z, smooth, mode="nearest")  # a gap widens by the filter size
+            z = smoothed(z, smooth)
         return cls(z, BOUNDS[0] - ORIGIN[0], BOUNDS[3] - ORIGIN[1])
 
     def _corners(self, x, y):
