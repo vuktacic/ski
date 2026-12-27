@@ -7,7 +7,7 @@ nav,section{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-cont
 <label>Percentile <select id="q"><option>5</option><option selected>10</option><option>15</option><option>25</option><option>50</option></select></label></nav>
 <p><strong>━ Selected fit</strong>　<em>┄ Simulator defaults</em>　<span style="color:#b8a4fc">━ Other percentiles</span>　<label><input type="checkbox" id="zoom" checked> Zoom in</label></p>
 <svg viewBox="0 0 680 320" role="img" aria-label="Scatterplot of resistance and squared speed with five quantile regression lines"></svg>
-<section></section><p id="note"></p><small>Both axes are adjusted to the median slope load for display. Fits use each interval’s own slope. The dashed line uses glide 0.040 and drag area 0.500 m².</small>
+<section></section><p id="note"></p><small>Both axes are adjusted to the median slope load for display. Fits use each interval’s own slope. The dashed line uses glide 0.040 and drag area 0.4375 m².</small>
 <script>
 const d=__DATA__,el=s=>document.querySelector(s)
 function draw(){

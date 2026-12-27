@@ -1,10 +1,10 @@
 <!doctype html><meta charset=utf-8><title>Cypress · grip demand</title>
 <style>body{max-width:780px;margin:18px auto;padding:0 14px;background:#101b26;color:#eef7ff;font:15px system-ui;font-variant-numeric:tabular-nums}small,p{color:#bbccdd;line-height:1.45}select,input{accent-color:#52dbc6;vertical-align:middle}select,button{padding:4px;background:#1d3044;color:white;border:1px solid #567;border-radius:4px}div{margin:12px 0;display:flex;flex-wrap:wrap;gap:12px}span{float:right}i{display:block;background:#54d6be;height:10px;margin:5px 0 12px}strong{color:#ffbb68}h3{margin:8px 0}label{white-space:nowrap}</style>
 <h3>Cypress · grip demand relative to normal load</h3>
-<small>Measured GPS · roughly one second per interval · 80 kg · air density 1.1 kg/m³</small>
+<small>Measured GPS · roughly one second per interval · 70 kg · air density 1.1 kg/m³</small>
 <form>
 <div><label>Terrain radius <select id="radius"><option>5</option><option selected>10</option><option>20</option></select> m</label><label><input type=checkbox checked id="strict"> Stricter alignment</label><label><input type=checkbox checked id="both"> Include estimated braking</label></div>
-<div><label>Glide <input type=range min=0 max=.12 step=.005 value=.04 id="glide"> <output></output></label><label>Drag area <input type=range min=0 max=1 step=.05 value=.5 id="drag"> <output></output> m²</label></div>
+<div><label>Glide <input type=range min=0 max=.12 step=.005 value=.04 id="glide"> <output></output></label><label>Drag area <input type=range min=0 max=1 step=.0125 value=.4375 id="drag"> <output></output> m²</label></div>
 <main></main>
 <div><label>Grip limit <input type=range min=".1" max="1.5" step=".01" value="1" id="cap"> <output></output></label><button type=reset>Reset</button></div>
 </form><p></p><small>Braking is the positive remainder after subtracting glide and drag from inferred resistance. Negative values indicate model or measurement disagreement. GPS can smooth over brief peaks.</small>
@@ -13,13 +13,13 @@ const rows=__ROWS__,el=s=>document.querySelector(s)
 function draw(){
  const col=el('select').selectedIndex,limit=+el('#cap').value
  const values=rows.filter(r=>!el('#strict').checked||r[3]).map(r=>{
- const [lat,n,total,drag]=r[col],b=total-n*el('#glide').value-drag*el('#drag').value/.5
+ const [lat,n,total,drag]=r[col],b=total-n*el('#glide').value-drag*el('#drag').value/.4375
  return [Math.hypot(lat,el('#both').checked?Math.max(0,b)/n:0),b]})
  const x=values.map(v=>v[0]).sort((a,b)=>a-b)
  el('main').innerHTML=[['Median',.5],['95th percentile',.95],['99th percentile',.99],['Maximum',1]].map(([label,p])=>{
  let k=p*(x.length-1),i=Math.floor(k),v=x[i]+(k-i)*(x[Math.ceil(k)]-x[i])
  return label+'<span>'+v.toFixed(3)+'</span><i style="width:'+100*v/1.5+'%;background:linear-gradient(to right,#54d6be '+100*limit/v+'%,#ffbb68 0)"></i>'}).join('')
- document.querySelectorAll('output').forEach((o,i)=>o.value=(+o.previousElementSibling.value).toFixed(i?2:3))
+ document.querySelectorAll('output').forEach((o,i)=>o.value=(+o.previousElementSibling.value).toFixed(i===1?4:i?2:3))
  el('p').innerHTML='<strong>'+x.filter(v=>v>limit).length+' of '+x.length.toLocaleString()+'</strong> intervals exceed this limit. The remainder is negative in '+values.filter(v=>v[1]<0).length+' intervals.'
 }
 oninput=draw;el('form').onreset=()=>setTimeout(draw,0);draw()

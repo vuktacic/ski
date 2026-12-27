@@ -18,5 +18,5 @@ class ResistanceTest(unittest.TestCase):
     def test_steady_descent(self):
         r = longitudinal([[10, 0], [10, 0]], [-0.25, 0], 1, 0)
         self.assertAlmostEqual(r["total"] / r["normal"], 0.25)
-        self.assertAlmostEqual(r["drag"], 0.5 * 1.1 * 0.5 * 106.25 / 80)
+        self.assertAlmostEqual(r["drag"], 0.5 * 1.1 * 0.4375 * 106.25 / 70)
         self.assertAlmostEqual(r["glide"], 0.04 * r["normal"])

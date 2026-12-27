@@ -8,11 +8,11 @@ from math import cos, sin, radians, hypot, sqrt, isfinite
 class Plane:
     # Illustrative parameters for experiments, not fitted skier or snow data.
     slope_deg: float = 20
-    mass: float = 80
+    mass: float = 70
     grip: float = 1.5
     glide: float = 0.04
     rho: float = 1.1
-    cda: float = 0.5
+    cda: float = 0.4375  # Preserve CdA per kg from the 80 kg baseline.
     dt: float = 0.002
 
     def __post_init__(self):
