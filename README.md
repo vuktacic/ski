@@ -21,6 +21,7 @@ Keep recording ZIPs under `data/`. Private notes, split manifests, checkpoints, 
 | `baseline.py`, `midpoint.py` | Phone acceleration baseline and shared neural network utilities |
 | `signals/` | Phone labs, descriptive signal analysis and candidate turn metrics |
 | `experiments/` | Training, verification and evaluation scripts by research question |
+| `terrain/` | Measured mountain terrain: download, build, export and render |
 | `dataset/` | Build, verify, load and review the enriched archive |
 | `tests/` | Unit tests for shared code, signals and experiments |
 
@@ -46,6 +47,42 @@ with connect() as db:
 ```
 
 The default loader uses only recorded fixes. Assisted windows can use future observations and are intended for offline analysis. A policy history returns None when contiguous observed context is unavailable. Check the observed flag before using any target. Duplicate timestamps and unresolved gaps split windows. Coverage counts use 0.8–1.2 s steps, valid compass bearings and 5–45 m/s speeds. These checks measure continuity only. Use the consistency report to inspect physical discrepancies before choosing training data.
+
+## Mountain terrain
+
+`terrain/` builds a 5 × 5 km environment of Cypress Mountain from public airborne lidar: a 1 m elevation raster, tree positions and heights, GLB meshes, and a rendered flyover. It is separate from the ski data. Sources, required notices, accuracy and limits are in `terrain/ATTRIBUTION.md`.
+
+It needs its own Python 3.11 environment because of Blender's `bpy`. Encoding the video also needs `ffmpeg` and the Liberation fonts. Downloads take about 15 GB in `~/.cache/ski-terrain/cypress`. Allow about 3 GB of memory. Rendering needs an NVIDIA GPU.
+
+```sh
+uv venv --python 3.11 ~/.cache/ski-terrain/env
+uv pip install --python ~/.cache/ski-terrain/env/bin/python -r terrain/requirements.txt
+source ~/.cache/ski-terrain/env/bin/activate
+
+python -m terrain.fetch                    # download and verify hashes
+python -m terrain.ground mv2022            # grid each survey
+python -m terrain.ground ws2024
+python -m terrain.ground mv2022cls surface
+python -m terrain.ground ws2024 surface
+python -m terrain.build                    # align, convert datums, merge, report
+python -m terrain.trees
+python -m terrain.mesh                     # GLB at 4, 8 and 16 m
+python -m terrain.scene build              # Blender scene
+python -m terrain.scene still              # 1080p views
+python -m terrain.scene frames 0 9999 1    # flyover, resumable
+python -m terrain.film overview bowl strachan
+python -m terrain.film                     # label and encode flyover.mp4
+```
+
+Outputs go to `internal-docs/artifacts/terrain/cypress/environment/`. Gaps in the surveys stay open: heights there are NaN and the meshes have holes. To use the ground in other code:
+
+```python
+from terrain.surface import Terrain
+
+ground = Terrain.load()
+ground.height(495, 1409)          # metres; x east, y north of the local origin
+z, first, last = ground.patch(300, 1200, 428, 1328)  # south row first, refuses gaps
+```
 
 ## Inspect recordings and turns
 
