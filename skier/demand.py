@@ -1,4 +1,4 @@
-"""Offline lateral demand on measured Cypress intervals. No model fitting."""
+"""Offline lateral and longitudinal demand on measured Cypress intervals. No model fitting."""
 
 import csv
 import json
@@ -9,6 +9,7 @@ import numpy as np
 from dataset.loader import connect, quality_windows
 from dataset.quality import FROZEN
 from local_paths import ARTIFACTS
+from .resistance import longitudinal
 
 
 def gradient(z, row, col, radius):
@@ -98,6 +99,8 @@ def analyse(db, src):
                     break
                 acc, grav, ratio = demand([u, v], g, dt)
                 rec[f"ratio_{radius}"] = ratio
+                for key, value in longitudinal([u, v], g, dt, ratio).items():
+                    rec[f"{key}_{radius}"] = value
                 if radius == 10:
                     rec.update(
                         lateral_mps2=acc,
@@ -127,7 +130,10 @@ if __name__ == "__main__":
         writer.writeheader()
         writer.writerows(rows)
     chart = [
-        [abs(r[f"ratio_{radius}"]) for radius in (5, 10, 20)]
+        [
+            [r[f"{key}_{radius}"] for key in ("ratio", "normal", "total", "drag")]
+            for radius in (5, 10, 20)
+        ]
         + [bool(r["residual_m"] <= 5 and r["mismatch_mps"] <= 3.0)]
         for r in rows
     ]
@@ -160,4 +166,15 @@ if __name__ == "__main__":
             "edge_mps2",
         ):
             print(key, np.percentile([abs(r[key]) for r in rs], [50, 90, 95, 99, 100]))
-        print("above 1.5", sum(abs(r["ratio_10"]) > 1.5 for r in rs))
+        for radius in (5, 10, 20):
+            combined = np.array([r[f"combined_{radius}"] for r in rs])
+            print(
+                radius,
+                "combined p50/95/99/max",
+                np.percentile(combined, [50, 95, 99, 100]),
+                "above 1",
+                sum(combined > 1),
+            )
+        for key in ("total_10", "glide_10", "drag_10", "residual_10"):
+            x = np.array([r[key] for r in rs])
+            print(key, "median", np.median(x), "negative", sum(x < 0))
