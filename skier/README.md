@@ -3,3 +3,9 @@
 From the project root, install `mujoco==4.2.0` in the project environment, then run `python -m skier.plane` and `python -m unittest tests.test_skier_plane`.
 
 The rigid body moves on a fixed incline. Pass signed in-plane curvature (left positive, 1/m) and braking (0–1) to `Skier.step`. MuJoCo applies gravity. The controller adds lateral force, braking, glide resistance and quadratic air drag. Braking takes priority within a shared grip limit. Parameters are illustrative. This model does not simulate individual skis or varying terrain.
+
+## Cypress lateral demand
+
+Run `python -m skier.demand` with NumPy, pyproj, rasterio, the private quality v1 archive and a north-up 1 m EPSG:3157 DTM at `internal-docs/artifacts/terrain/cypress/pilot.tif`. The pilot uses NRCan tile 147 cropped to 484100, 5470300, 486700, 5473400 (west, south, east, north). Contains information licensed under the Open Government Licence – Canada.
+
+The module writes an interactive demand chart and interval CSV under `internal-docs/artifacts/physics/`. It uses measured train pairs only. The signed ratio is the lateral acceleration after gravity compensation divided by static normal acceleration on a fitted plane. The chart shows absolute values. This estimates interval demand, not maximum friction. The stricter view screens run-centered GPS elevation discrepancies and position versus velocity mismatch.
