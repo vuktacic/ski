@@ -21,6 +21,7 @@ def longitudinal(uv, slope, dt, lateral_ratio, p=Plane()):
     # Only the positive part can represent braking. Preserve signed errors too.
     return dict(
         normal=normal,
+        speed_squared=np.mean(speed**2),
         downhill=downhill,
         accel=accel,
         total=total,

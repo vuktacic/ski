@@ -11,3 +11,7 @@ Run `python -m skier.demand` with NumPy, pyproj, rasterio, the private quality v
 The module writes an interactive demand chart and interval CSV under `internal-docs/artifacts/physics/`. It uses measured train pairs only. The signed ratio is the lateral acceleration after gravity compensation divided by static normal acceleration on a fitted plane. The chart shows absolute values. This estimates interval demand, not maximum friction. The stricter view screens run-centered GPS elevation discrepancies and position versus velocity mismatch.
 
 The demand chart also estimates longitudinal resistance in m/s². Adjust glide and drag to see how much residual deceleration remains. Positive residuals serve as a braking proxy when combining forces. Negative values are retained in the CSV. Chart controls do not change the simulator.
+
+## Resistance quantiles
+
+Install SciPy in the project environment. Run `python -m skier.demand` to generate the interval CSV including surface speed squared, then `python -m skier.quantiles`. Open `internal-docs/artifacts/physics/quantiles.html` for the chart. The accompanying JSON contains coefficients from all days together and each leave-one-day-out fit. The regression uses total inferred resistance before subtracting any drag or glide. Drag area is conditional on assumed mass and air density. Low percentiles can include sensor error and braking.

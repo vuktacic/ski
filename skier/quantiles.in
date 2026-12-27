@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cypress · resistance curves</title>
+<style>
+body{max-width:860px;margin:16px auto;padding:0 14px;background:#101b26;color:#edf5fe;font:14px system-ui;font-variant-numeric:tabular-nums}
+nav,section{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:space-between}select{background:#1b3142;color:inherit;border:1px solid #49677e;border-radius:6px;padding:5px;font:inherit}small,p{color:#b7cbda;line-height:1.5}svg{width:100%;display:block}section{padding:10px 14px;background:#1a2c3d;border-radius:8px}b{font-size:18px}strong{color:#56e1c4}em{color:#ffbf70;font-style:normal}label{white-space:nowrap}input{accent-color:#56e1c4}
+</style>
+<nav><b>Cypress · resistance vs. speed²</b><label>Terrain radius <select id="r"><option>5</option><option selected>10</option><option>20</option></select> m</label>
+<label>Percentile <select id="q"><option>5</option><option selected>10</option><option>15</option><option>25</option><option>50</option></select></label></nav>
+<p><strong>━ Selected fit</strong>　<em>┄ Simulator defaults</em>　<span style="color:#b8a4fc">━ Other percentiles</span>　<label><input type="checkbox" id="zoom" checked> Zoom in</label></p>
+<svg viewBox="0 0 680 320" role="img" aria-label="Scatterplot of resistance and squared speed with five quantile regression lines"></svg>
+<section></section><p id="note"></p><small>Both axes are adjusted to the median slope load for display. Fits use each interval’s own slope. The dashed line uses glide 0.040 and drag area 0.500 m².</small>
+<script>
+const d=__DATA__,el=s=>document.querySelector(s)
+function draw(){
+ const run=d.runs[el('#r').value],fit=run.fits[el('#q').selectedIndex],zoom=el('#zoom').checked
+ const lo=zoom?0:-2.5,hi=zoom?3:6, X=x=>54+609*(x-50)/300,Y=y=>30+239*(hi-y)/(hi-lo)
+ let s='<defs><clipPath id="bounds"><rect x="54" y="30" width="609" height="239"/></clipPath></defs><g fill="#b7cbda" font-size="12"><text x="6" y="14">Resistance (m/s²)</text><text x="359" y="315" text-anchor="middle">Squared speed (m²/s²)</text>'
+ for(let i=50;i<=350;i+=50)s+='<text x="'+X(i)+'" y="290" text-anchor="middle">'+i+'</text>'
+ for(let j=Math.ceil(lo);j<=hi;j+=zoom?.5:1)s+='<path stroke="#324656" d="M54 '+Y(j)+'h609"/><text x="44" y="'+(Y(j)+4)+'" text-anchor="end">'+j+'</text>'
+ s+='</g><g clip-path="url(#bounds)">'
+ let hidden=0
+ for(let [x,y] of run.points){if(y<lo||y>hi)hidden++;s+='<circle cx="'+X(x)+'" cy="'+Y(y)+'" r="1.65" fill="#a2c2e1" opacity=".36"/>'}
+ function line([a,b],color,width,dash=''){let y=x=>Y(a*run.normal+b*d.scale*x);s+='<path fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-dasharray="'+dash+'" d="M'+X(62)+' '+y(62)+' L'+X(328)+' '+y(328)+'"/>'}
+ for(let f of run.fits)if(f!==fit)line(f.beta,'#aa97f5',1.4)
+ line(fit.beta,'#56e1c4',3);line(d.base,'#ffbf70',2,'6 5')
+ el('svg').innerHTML=s+'</g>'
+ el('section').innerHTML='<div>Glide coefficient<br><b>'+fit.beta[0].toFixed(4)+'</b></div><div>Effective drag area<br><b>'+fit.beta[1].toFixed(3)+' m²</b></div><div>Held-out points below line<br><b>'+(100*fit.below).toFixed(1)+'%</b></div>'
+ el('#note').textContent='Fit uses all '+run.points.length.toLocaleString()+' intervals. '+(hidden?hidden+' outside zoom. ':'')+'Each day was also predicted using the other six days.'
+}
+onchange=draw;draw()
+</script>
