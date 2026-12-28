@@ -71,3 +71,13 @@ Run `python -m skier.trajectory` to train two 10→8→8 networks with the same 
 After training the trajectory model, run `python -m skier.closed_loop` then `python -m skier.loop_video`. The renderer requires Pillow, DejaVu Sans fonts and FFmpeg with libx264. The saved simulation and silent video are in `internal-docs/artifacts/forecast/loop/`.
 
 The early-weighted predictor receives five velocity samples spaced one second apart. The initial four seconds of measured history are interpolated at 5 Hz. Once launched, only MuJoCo contributes new observations. Every 0.2 seconds a pure pursuit controller uses the two-second waypoint to steer and estimates target speed from the distance to that waypoint. Braking compensates approximately for gravity, glide and drag. The open 12° plane is aligned to the initial heading. GPS beyond launch feeds a separate reference overlay at 1 Hz. The skier graphic is schematic. Decorative poles and mountains have no collision geometry.
+
+## Follow-up experiments
+
+After the closed-loop demo, run these modules separately.
+
+- `python -m skier.diagnostic` uses future GPS only to test the controller on the synthetic slope for eight seconds. It writes a separate diagnostic JSON in the loop folder.
+- `python -m skier.improve capacity` trains four widths with early weighting on the existing split. It also runs the two ten-second feedback examples with each checkpoint. The model receives only the seed from the saved runs. GPS is used for scoring after simulation.
+- `python -m skier.improve terrain` uses the local Cypress elevation raster. It compares a 32-unit network with and without local gravity components. The 2025 Cypress dates serve as a separate validation subset within the original training days. This experiment does not use the Whistler validation scores.
+
+The latter two experiments save CSV metrics, model weights and the capacity rollouts under `internal-docs/artifacts/forecast/improve/`. Mean distance averages the four horizons equally for reporting. Training retains the 4:3:2:1 weighting.
