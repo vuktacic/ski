@@ -81,3 +81,11 @@ After the closed-loop demo, run these modules separately.
 - `python -m skier.improve terrain` uses the local Cypress elevation raster. It compares a 32-unit network with and without local gravity components. The 2025 Cypress dates serve as a separate validation subset within the original training days. This experiment does not use the Whistler validation scores.
 
 The latter two experiments save CSV metrics, model weights and the capacity rollouts under `internal-docs/artifacts/forecast/improve/`. Mean distance averages the four horizons equally for reporting. Training retains the 4:3:2:1 weighting.
+
+## Autonomous Cypress skier
+
+Run `python -m skier.free` to train the turn classifier and speed predictor and simulate the seven starts. This uses the same terrain, OSM cache and quality database as the corridor experiment. Run `python -m skier.free --check-policy` for two alternate random draws and a uniform-score control. Run `python -m skier.free_video` to render the January 11 Run 7 example. Rendering also needs the generated Cypress trees, ModernGL 5.12 or newer, an EGL context, Pillow, DejaVu Sans and FFmpeg with libx264. The checkpoint, decision logs and video stay in `internal-docs/artifacts/forecast/free/`.
+
+The model sees speed, recent heading change, gravity along and across travel and seven clearance readings. Two-second heading changes are quantized to 11 categories. A sampled choice uses learned scores adjusted for local vertical drop and obstacle clearance. The target speed comes from a second output, bounded to 7–16 m/s. Steering and braking run at 5 Hz. If a short projection approaches flagged cells the scripted planner takes over for that tick. These rules and the terrain mask are approximate. The simulated skier is a hybrid controller.
+
+The recorded window selects an initial position and velocity only. The starting run number identifies the launch, not the path. The video uses simulated pose, illustrative limbs, a smoothed terrain mesh and stylized trees. Map data © OpenStreetMap contributors (ODbL). See [terrain attribution](../terrain/ATTRIBUTION.md).
