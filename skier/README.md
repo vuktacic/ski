@@ -39,3 +39,11 @@ Take the first eligible 21-fix measured window in each Cypress training run. Sim
 After generating the corridor baselines, run `python -m skier.corridors --avoid` then `python -m skier.avoidance_report`. The paired report and CSV are under `internal-docs/artifacts/physics/avoidance/`. The report checks the OSM source hash, matched starts, GPS, shared mask pixels and rollout duration before merging the three paths.
 
 The scripted planner evaluates 29 curvature choices and six braking levels against local slope and clearance. Every 0.2 s it predicts three seconds of approximate motion, holding the candidate for 1.2 s and then commanding zero curvature with speed feedback. MuJoCo executes just the first 0.2 s. The planner prefers downhill progress, clearance, moderate speed and smooth turns. Unblocked ground outside a trail remains available. It has no compass target or supplied route. These are heuristic costs and simplified predictions. Reported overlaps are 20 Hz map samples, not collisions.
+
+## Stage 2 · coupled skis
+
+After the free-skiing avoidance runs, run `python -m skier.corridors --skis` and `python -m skier.ski_report`. Open `internal-docs/artifacts/physics/skis/review.html` or inspect the adjacent summary CSV. Each run uses the same initial GPS state and planner as stage 1. Each planner responds to its own simulated motion.
+
+Two rigidly linked 1.7 m skis have a 40 cm stance and four spherical terrain contacts. A torso hinge responds to the requested lean over time. MuJoCo solves normal contact. Scripted torques stabilize the pair and steer it. The lateral force uses actual lean and slip, with a grip budget shared with braking. The mass split, servo gains and grip are assumptions. This model does not simulate independently moving legs, snow deformation or physical tree collisions.
+
+Stage 2 frames contain time, east, north, height, east and north velocity, slope, brake fraction, yaw, lean, requested lean, slip, contact bits (left 1, right 2), requested curvature, lateral acceleration from ski forces, roll and pitch errors, then four east/north pairs for left front, left rear, right front and right rear. Units are SI with angles in degrees. Positive lean is left. Map exposure counts 20 Hz frames with a flagged center or, separately, at least one flagged pad location regardless of ground contact.

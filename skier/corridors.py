@@ -104,7 +104,7 @@ def measured_starts():
                 yield r["day"], r["run_number"], w[0]["seq"], project_fixes(w)
 
 
-def trial(item, avoid=False):
+def trial(item, avoid=False, skis=False):
     day, num, seq, gps = item
     x, y = np.round(gps[0, 1:3]).astype(int)
     bounds = (x - 330, y - 330, x + 330, y + 330)
@@ -158,8 +158,11 @@ def trial(item, avoid=False):
         )
 
     result["reference"] = score(gps[:, 1:3])
-    if avoid:
-        options = {"avoid": {"planner": Planner(ground, mask)}}
+    engine = simulate
+    if skis:
+        from .skis import simulate as engine
+    if avoid or skis:
+        options = {"skis" if skis else "avoid": {"planner": Planner(ground, mask)}}
     else:
         options = {
             name: {
@@ -169,7 +172,11 @@ def trial(item, avoid=False):
             for name, allowed in zip(MODES, (open_ground, mask == 1))
         }
     for name, kwargs in options.items():
-        frames, stats = simulate(ground, gps[0], duration=20, **kwargs)
+        frames, stats = engine(ground, gps[0], duration=20, **kwargs)
+        if skis:
+            pads = frames[:, 17:].reshape(-1, 2)
+            flagged = mask[lookup(ground, pads)].reshape(-1, 4) >= 2
+            stats["pad_hits"] = int(np.any(flagged, axis=1).sum())
         t = frames[:, 0]
         common = gps[gps[:, 0] <= t[-1] + 1e-6]
         pos = np.column_stack(
@@ -200,13 +207,15 @@ def trial(item, avoid=False):
     return result
 
 
-def run(avoid=False):
+def run(avoid=False, skis=False):
     folder = ROOT.parent / "avoidance" if avoid else ROOT
+    if skis:
+        folder = ROOT.parent / "skis"
     folder.mkdir(exist_ok=True, parents=True)
     jobs = list(measured_starts())
     print(len(jobs), "runs", flush=True)
     with ProcessPoolExecutor(max_workers=4) as pool:
-        for r in pool.map(partial(trial, avoid=avoid), jobs):
+        for r in pool.map(partial(trial, avoid=avoid, skis=skis), jobs):
             print(r["day"], r["run"], r.get("skip", "ok"), flush=True)
             (folder / f"{r['day']}-{r['run']}.json").write_text(
                 json.dumps(r, allow_nan=False)
@@ -223,5 +232,7 @@ def run(avoid=False):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--avoid", action="store_true")
-    run(parser.parse_args().avoid)
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--avoid", action="store_true")
+    group.add_argument("--skis", action="store_true")
+    run(**vars(parser.parse_args()))

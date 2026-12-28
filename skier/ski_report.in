@@ -1,0 +1,75 @@
+<!doctype html><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cypress · coupled skis</title>
+<style>
+body{background:#0c1b29;color:#edf5ff;font:14px system-ui;font-variant-numeric:tabular-nums;margin:0}main{max-width:920px;margin:auto;padding:15px}nav{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}h2{margin:0;font-size:20px}p,small{color:#bfcedd;line-height:1.45}canvas{display:block;width:100%;border-radius:8px;margin:10px 0}button,select{background:#20394e;border:1px solid #4f6a85;color:white;font:inherit;padding:6px;border-radius:6px}input{accent-color:#50dccc;flex:1;min-width:80px}table{width:100%;border-collapse:collapse;font-size:13px;text-align:right;margin:8px 0 12px}th,td{padding:4px;border-bottom:1px solid #2b4154}th{color:#b7ccdf;font-weight:400}td:first-child,th:first-child{text-align:left}footer{margin-top:8px;color:#9fb3c6;font-size:11px}a{color:inherit}i{background:#3a5164;display:block;height:6px;width:100%}em{display:block;height:6px}#play{background:#0d7468;min-width:65px}</style>
+<main><nav><h2>Cypress · coupled skis</h2><select aria-label="Ski segment"></select></nav>
+<p id="summary"></p><nav><button id="gain">Strongest lean</button><button id="risk">Most obstacle exposure</button><label><input id="ref" type=checkbox> Show recorded GPS</label></nav>
+<canvas width=1360 height=620></canvas>
+<nav><button id="play">Play</button><input id="bar" type=range min=0 max=400 value=400 aria-label="Time"><b></b></nav>
+<table><thead><tr><th>Selected run</th><th>Flagged centers</th><th>Mean speed</th><th>Drop</th></tr></thead><tbody></tbody></table>
+<small>Light blue = trail corridor · grey = open · green = blocked · black = unknown. Red marks flagged centers on the coupled path. The rear view shows torso angle relative to the ski base. North up. These are map checks, not physical collisions.</small>
+<footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL). Contains information licensed under the Open Government Licence – Metro Vancouver and the Open Government Licence – Canada. Modified terrain.</footer></main>
+<script>
+const all=__DATA__, $=s=>document.querySelector(s),pick=$('select'),bar=$('#bar'),c=$('canvas').getContext('2d'),bg=document.createElement('canvas'),names=['Stage 1 · point','Stage 2 · skis'],inks=['#be5300','#0059a9'],text=['#ffb16b','#57ccff']
+c.scale(2,2)
+let r,sets,scale,offX,offY,raf,zero
+all.forEach((v,i)=>pick.add(new Option(v.day+' · Run '+v.run,i)))
+function hits(m){return m.stats.blocked+m.stats.unknown}
+$('#summary').textContent=all.length+' paired starts · Clear center paths   '+['avoid','skis'].map((k,i)=>'Stage '+(i+1)+'  '+all.filter(a=>!hits(a.modes[k])).length+'/'+all.length).join('   →   ')
+function stop(){cancelAnimationFrame(raf);raf=null;$('#play').textContent='Play'}
+function load(i){
+ stop();pick.value=i;r=all[i];sets=[r.modes.avoid,r.modes.skis]
+ bg.width=r.grid[0].length;bg.height=r.grid.length;let g=bg.getContext('2d')
+ r.grid.forEach((row,y)=>{for(let x=0;x<row.length;x++){g.fillStyle=['#adb8c0','#e0f2ff','#54857c','#152531','#172b3b'][+row[x]];g.fillRect(x,y,1,1)}})
+ scale=Math.min(412/bg.width,310/bg.height);offX=(412-bg.width*scale)/2;offY=(310-bg.height*scale)/2
+ $('tbody').innerHTML=sets.map((m,j)=>'<tr><td style="color:'+text[j]+'">● '+names[j]+'</td><td>'+hits(m)+' / '+m.stats.count+'<i><em style="background:'+text[j]+';width:'+100*hits(m)/m.stats.count+'%"></em></i></td><td>'+m.stats.speed.toFixed(1)+' m/s</td><td>'+m.stats.drop.toFixed(1)+' m</td></tr>').join('')
+ draw(400)
+}
+function xy(a){return [offX+(a[1]-r.west)*scale,offY+(r.north-a[2])*scale]}
+function draw(i){
+ bar.value=i;$('b').textContent=(i/20).toFixed(2)+' s'
+ c.fillStyle='#172b3b';c.fillRect(0,0,680,310);c.drawImage(bg,offX,offY,bg.width*scale,bg.height*scale)
+ sets.forEach((m,j)=>{
+ let frames=m.frames.slice(0,i+1)
+ c.beginPath();frames.forEach(a=>c.lineTo(...xy(a)));c.strokeStyle=inks[j];c.lineWidth=j===0?4:2.5;c.setLineDash(j===0?[6,3]:[]);c.stroke();c.setLineDash([])
+ if(j===1)for(let f of frames)if(+r.grid[Math.floor(r.north-f[2])][Math.floor(f[1]-r.west)]>=2){c.fillStyle='#ff3333';c.beginPath();c.arc(...xy(f),2.5,0,7);c.fill()}
+ c.beginPath();c.arc(...xy(frames.at(-1)),4,0,7);c.fillStyle=inks[j];c.fill();c.strokeStyle='white';c.lineWidth=1;c.stroke()
+ })
+ if($('#ref').checked)for(let v of r.gps){c.fillStyle='#17202b';c.beginPath();c.arc(...xy(v),2,0,7);c.fill()}
+ c.fillStyle='#102339';c.fillRect(7,7,82,22);c.fillStyle='white';c.font='12px system-ui';c.fillText('N ↑   '+Math.round(50/scale)+' m',13,21);c.fillRect(13,25,50,2)
+ const f=sets[1].frames[i]
+ c.fillStyle='#112538';c.fillRect(412,0,268,310)
+ function label(s,x,y,color='#d0e1ee',size=13){c.fillStyle=color;c.font=size+'px system-ui';c.fillText(s,x,y)}
+ label('REAR VIEW',432,25,'#91aec6',11)
+ label('Lean '+f[9].toFixed(1)+'°',432,50,'#57ccff',16)
+ label('Target '+f[10].toFixed(1)+'°',554,50,'#ffb16b',14)
+ c.fillStyle='#547187';c.fillRect(440,170,210,2)
+ function lean(angle,color,width){
+   let a=angle*Math.PI/180,x=546-85*Math.sin(a),y=156-85*Math.cos(a)
+   c.beginPath();c.moveTo(546,156);c.lineTo(x,y);c.strokeStyle=color;c.lineWidth=width;c.stroke()
+   c.beginPath();c.arc(x,y,width*.82+2,0,7);c.fillStyle=color;c.fill()
+ }
+ lean(f[9],'#57ccff',13);lean(f[10],'#ffb16b',2)
+ c.fillStyle='#dce8f0';c.fillRect(522,155,48,6)
+ for(let j=0;j<2;j++){
+   let x=524+44*j
+   c.fillStyle=f[12]&(1<<j)?'#69efce':'#f77676';c.fillRect(x-12,162,24,7)
+ }
+ label(['Airborne','Left ski only','Right ski only','Both skis in contact'][f[12]],432,193)
+ label('Speed',432,220);label(Math.hypot(f[4],f[5]).toFixed(1)+' m/s',570,220,'white')
+ label('Brake request',432,244);label(Math.round(f[7]*100)+'%',570,244,'white')
+ label('Slope',432,268);label(f[6].toFixed(1)+'°',570,268,'white')
+ label('Pad flags · full run',432,292);label(sets[1].stats.pad_hits+' / 401',570,292,'white')
+}
+pick.onchange=()=>load(+pick.value);bar.oninput=()=>{stop();draw(+bar.value)}
+$('#ref').onchange=()=>draw(+bar.value)
+function strongest(){
+ let peak=-1,idx=0,t=0
+ all.forEach((v,j)=>v.modes.skis.frames.forEach((f,i)=>{if(Math.abs(f[9])>peak){peak=Math.abs(f[9]);idx=j;t=i}}))
+ load(idx);draw(t)
+}
+$('#gain').onclick=strongest
+$('#risk').onclick=()=>load(all.indexOf(all.reduce((a,b)=>hits(a.modes.skis)>hits(b.modes.skis)?a:b)))
+function tick(now){let i=Math.max(0,Math.min(400,Math.floor((now-zero)/50)));draw(i);if(i===400)stop();else raf=requestAnimationFrame(tick)}
+$('#play').onclick=()=>{if(raf)return stop();if($('#play').textContent==='Play from start')bar.value=0;zero=performance.now()-(+bar.value%400)*50;$('#play').textContent='Pause';raf=requestAnimationFrame(tick)}
+strongest();$('#play').textContent='Play from start'
+</script>
