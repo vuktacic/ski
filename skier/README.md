@@ -65,3 +65,9 @@ Run `python -m skier.history` for the matched two-second comparison or add `--ze
 ## Four-point trajectory prediction
 
 Run `python -m skier.trajectory` to train two 10→8→8 networks with the same initialization and example order on the velocity-history cohort. Each predicts forward and left displacement at 1, 2, 3 and 4 seconds in the original heading frame. Compare equal weights to normalized weights of 4, 3, 2 and 1 on the per-time coordinate MSE. Open `internal-docs/artifacts/forecast/trajectory/review.html` to inspect every validation path. The adjacent files contain both state dictionaries, scores and validation predictions.
+
+## Closed-loop demo
+
+After training the trajectory model, run `python -m skier.closed_loop` then `python -m skier.loop_video`. The renderer requires Pillow, DejaVu Sans fonts and FFmpeg with libx264. The saved simulation and silent video are in `internal-docs/artifacts/forecast/loop/`.
+
+The early-weighted predictor receives five velocity samples spaced one second apart. The initial four seconds of measured history are interpolated at 5 Hz. Once launched, only MuJoCo contributes new observations. Every 0.2 seconds a pure pursuit controller uses the two-second waypoint to steer and estimates target speed from the distance to that waypoint. Braking compensates approximately for gravity, glide and drag. The open 12° plane is aligned to the initial heading. GPS beyond launch feeds a separate reference overlay at 1 Hz. The skier graphic is schematic. Decorative poles and mountains have no collision geometry.
