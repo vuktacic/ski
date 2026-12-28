@@ -211,8 +211,12 @@ def movie(name, preview, folder=ROOT):
     yaw = gaussian_filter1d(np.unwrap(angle(frames[:, 4:6])), 10)
     centre = (hi + lo) / 2
 
+    scale = min(
+        0.56, 128 / max(1, np.ptp(frames[:, 1])), 209 / max(1, np.ptp(frames[:, 2]))
+    )
+
     def mapxy(a, b):
-        return 1178 + 0.56 * (a - centre[0]), 171 - 0.56 * (b - centre[1])
+        return 1178 + scale * (a - centre[0]), 171 - scale * (b - centre[1])
 
     def frame(i):
         f = frames[i]
@@ -279,7 +283,7 @@ def movie(name, preview, folder=ROOT):
             d.line([mapxy(*p) for p in frames[: i + 1, 1:3]], fill=MINT, width=4)
         a, b = mapxy(*pos[:2])
         d.ellipse((a - 6, b - 6, a + 6, b + 6), fill="#ffab4c", outline=WHITE, width=2)
-        d.line((1117, 291, 1145, 291), fill=WHITE, width=2)
+        d.line((1117, 291, 1117 + 50 * scale, 291), fill=WHITE, width=2)
         label(d, 1152, 282, "50 m", 14)
         guard = i // 4 in trial["guard_ticks"]
         mode = "Clearance override" if guard else "Learned turn + terrain"
@@ -300,10 +304,17 @@ def movie(name, preview, folder=ROOT):
             "Modified terrain  ·  Open Government Licence – Metro Vancouver and Canada    |    © OpenStreetMap contributors, ODbL    |    Skier and snow illustrated",
             14,
         )
+        if i in trial.get("flag_frames", []):
+            d.rounded_rectangle((26, 115, 310, 159), 10, panel)
+            label(d, 43, 125, "Map overlap", 18, "#ffb35e", True)
+        if i == len(frames) - 1 and f[0] < 30:
+            d.rounded_rectangle((422, 312, 858, 392), 12, panel)
+            label(d, 640, 352, "Stopped early", 32, "#ffb35e", True, "mm")
         return img
 
     if preview:
         for i in [30, 174, 340, 520]:
+            i = min(i, len(frames) - 1)
             frame(i).save(folder / f"check{i}.png")
         return
     cmd = [
@@ -335,7 +346,7 @@ def movie(name, preview, folder=ROOT):
         str(folder / "cypress.mp4"),
     ]
     with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
-        for i in range(600):
+        for i in range(min(600, len(frames))):
             img = frame(i)
             if i == 174:
                 img.save(folder / "poster.png")
