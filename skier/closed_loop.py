@@ -70,9 +70,13 @@ class Feedback:
         return commands(path[1], v, speed, p)
 
 
-def rollout(model, seed):
+def open_slope():
     x = np.arange(-250, 250) + 0.5
-    ground = Terrain(np.tile(-np.tan(SLOPE) * x, (500, 1)), -250, 250)
+    return Terrain(np.tile(-np.tan(SLOPE) * x, (500, 1)), -250, 250)
+
+
+def rollout(model, seed):
+    ground = open_slope()
     controller = Feedback(model, seed)
     frames, stats = simulate(ground, [0, 0, 0, *seed[-1]], controller, duration=10)
     if len(frames) != 201 or len(controller.plans) != 51:
