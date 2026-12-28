@@ -115,3 +115,30 @@ GPS window. Sample velocity at the recorded timestamps, exclude the shared
 initial speed, and compare median absolute heading movement per second per
 window. A turn requires two or more same-direction steps totalling at least
 20 degrees, bounded by reversals. These short windows can miss long turns.
+
+## Full autonomous descent
+
+Run `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m skier.descent 2024-03-17-10-2037`
+on Linux with the frozen recent checkpoint and Cypress assets. Each argument
+identifies a day, run number and seed. The first eligible measured fix supplies
+the launch position and velocity. The controller uses the combined settings
+from refinement, with no future fixes, route, resets or destination input.
+The physics grid covers the site with a 50 m margin for clearance rays.
+Use `--margin 80` to reproduce the initial Strachan trials.
+
+Each attempt continues until a stop, terrain boundary or 360 seconds. Afterward
+score the first entry within 125 m of local (−340, −430) at or below 925 m.
+This approximate main base area excludes other low exits. The JSON includes
+the rest of the trajectory after arrival, plus map flags and override ticks.
+Heading swings are the simulator's 20° extrema measure.
+
+To film one of these trajectories in the existing Blender scene, set
+`run=internal-docs/artifacts/forecast/free/descent/2024-03-17-10-2037.json`.
+Run `python -m terrain.descent "$run"` in the terrain environment, then
+`python -m terrain.descent_movie "$run" --title "Black Mountain"`.
+The second command needs Pillow, NumPy, DejaVu Sans and ffmpeg. The resulting
+`descent.mp4` is under the run's stem directory. Existing frames are reused.
+Use a fresh output folder if changing an input or camera. The camera follows
+the simulated path, with the skier's height and local up vector adjusted to
+the visible terrain mesh. Limbs, tracks and lighting are illustrative.
+See [terrain notices](../terrain/ATTRIBUTION.md).
