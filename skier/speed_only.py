@@ -50,8 +50,8 @@ def examples(db, split):
     return rows
 
 
-def network():
-    return nn.Sequential(nn.Linear(1, 8), nn.ReLU(), nn.Linear(8, 2))
+def network(width=1):
+    return nn.Sequential(nn.Linear(width, 8), nn.ReLU(), nn.Linear(8, 2))
 
 
 def metrics(pred, y):
@@ -64,8 +64,8 @@ def metrics(pred, y):
     )
 
 
-def write(name, rows):
-    with (DEST / name).open("w", newline="") as f:
+def write(name, rows, folder=DEST):
+    with (folder / name).open("w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=rows[0].keys())
         writer.writeheader()
         writer.writerows(rows)

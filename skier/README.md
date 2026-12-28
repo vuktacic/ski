@@ -57,3 +57,7 @@ Extrapolate straight, along a circular arc, or along that arc with constant tang
 ## Speed-only training
 
 Run `python -m skier.speed_only` with the frozen quality database. This trains two 34-parameter networks to predict forward and left displacement in metres after two seconds. Both use the same initial weights and batch order. Only the coordinate loss differs (MSE or MAE). Checkpoints, predictions and per-epoch endpoint errors are saved under `internal-docs/artifacts/forecast/speed/`. The script uses CUDA when available. It compares both models with straight travel on identical measured examples.
+
+## Velocity history
+
+Run `python -m skier.history` for the matched two-second comparison or add `--zero-history` to reproduce the alternative initialization. Artifacts go under `internal-docs/artifacts/forecast/history/` and `history_zero/` respectively. Each row uses five measured velocity pairs ordered from four seconds ago through now, rotated into current forward/left axes. Only the current speed reaches the speed-only control. Both models use MSE, identical batches and the same 100-epoch schedule. The 10 s future window retains the baseline cohort rule, though only the 2 s point is a label.
