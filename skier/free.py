@@ -259,10 +259,10 @@ def turns(f):
     return np.diff(yaw[pivots])
 
 
-def trial(site, model, start, seed, **policy_options):
+def trial(site, model, start, seed, *, keep_stops=False, **policy_options):
     ground = site.patch(start[1:3])
     policy = Policy(site, ground, model, seed, **policy_options)
-    f, _ = simulate(ground, start, policy, duration=30)
+    f, _ = simulate(ground, start, policy, duration=30, keep_stops=keep_stops)
     v = np.linalg.norm(f[:, 4:6], axis=1)
     pads = f[:, 17:].reshape(-1, 2)
     hits = (site.mask[lookup(site.g, pads)] >= 2).reshape(-1, 4).any(axis=1)
@@ -281,6 +281,7 @@ def trial(site, model, start, seed, **policy_options):
         "decisions": policy.decisions,
         "seed": seed,
         "guard_ticks": policy.interventions,
+        "flag_frames": np.flatnonzero(hits).tolist(),
     }
 
 

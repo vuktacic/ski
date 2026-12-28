@@ -97,3 +97,21 @@ Run `python -m skier.recent` for a paired supervised comparison on Cypress. The 
 ## Controller refinement
 
 Run `python -m skier.refine` after `python -m skier.recent`. This reuses the recent-season checkpoint and compares its saved baseline against smaller heading targets, an earlier clearance override, and both changes together. It saves every completed rollout, counts stalls, and compares measured motion over the first 20 seconds of starts completed by every setting. Outputs are in `internal-docs/artifacts/forecast/free/refine/`. To render a rollout there, pass that directory as `--folder` and its JSON stem as `--name` to `python -m skier.free_video`.
+
+## Frozen evaluation
+
+On Linux with the local Cypress layers, frozen GPS database and recent checkpoint, run
+`OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 python -m skier.evaluate` then
+`python -m skier.score_eval`. Six workers share the CPU model and terrain.
+The manifest in `internal-docs/artifacts/forecast/free/evaluation/` records the
+checkpoint hash, settings, four seeds and launch windows. Each window contains
+13 consecutive measured fixes. Adjacent windows can share an endpoint. Only
+the first fix initializes the skier. The two dates were used during development.
+
+A clear attempt lasts 30 seconds with no ski pad in a blocked or unknown map
+cell at 20 Hz. Partial trajectories end at the last saved frame before the
+stop check. Motion comparisons use starts where all four attempts cover the
+GPS window. Sample velocity at the recorded timestamps, exclude the shared
+initial speed, and compare median absolute heading movement per second per
+window. A turn requires two or more same-direction steps totalling at least
+20 degrees, bounded by reversals. These short windows can miss long turns.

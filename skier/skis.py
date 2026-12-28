@@ -48,7 +48,9 @@ def clip(x, b):
     return min(b, max(-b, x))
 
 
-def simulate(ground, start, planner, duration=20, dt=0.002, grip=1):
+def simulate(
+    ground, start, planner, duration=20, dt=0.002, grip=1, *, keep_stops=False
+):
     p = Plane(dt=dt, grip=grip)
     m = world(ground, p, body(p))
     d = mj.MjData(m)
@@ -75,6 +77,8 @@ def simulate(ground, start, planner, duration=20, dt=0.002, grip=1):
         tangent = velocity - n * (velocity @ n)
         speed = np.linalg.norm(tangent)
         if i % round(0.2 / dt) == 0:
+            if keep_stops and frames and hypot(*velocity[:2]) < 0.5:
+                break
             k, brake = planner(col, row, *velocity[:2], speed, p)
         axis = d.xmat[1].reshape(3, 3)[:, 0]
         ski = axis - n * (axis @ n)
