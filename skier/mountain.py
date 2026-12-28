@@ -62,20 +62,22 @@ def surface(ground, bounds=BOUNDS, sigma=8):
     return Terrain(h[::-1], w, n)
 
 
-def world(ground, p):
+def world(ground, p, body=None):
     if ground.cell != 1 or not np.isfinite(ground.z).all():
         raise ValueError("Need complete 1 m ground")
     h = ground.z[::-1]
     ny, nx = h.shape
     span = max(float(np.ptp(h)), 0.01)
     low = float(h.min())
+    if body is None:
+        body = f"""<body><joint type="slide" axis="1 0 0"/><joint type="slide" axis="0 1 0"/><joint type="slide" axis="0 0 1"/>
+    <geom type="sphere" size="{R}" mass="{p.mass}"/></body>"""
     model = mj.MjModel.from_xml_string(f"""<mujoco>
     <option timestep="{p.dt}" gravity="0 0 -9.81" integrator="Euler"/>
     <asset><hfield name="snow" nrow="{ny}" ncol="{nx}" size="{(nx - 1) / 2} {(ny - 1) / 2} {span} 1"/></asset>
     <default><geom condim="1" solref="0.03 1" solimp=".85 .95 .01"/></default>
     <worldbody><geom type="hfield" hfield="snow" pos="{ground.west + nx / 2} {ground.north - ny / 2} {low}"/>
-    <body><joint type="slide" axis="1 0 0"/><joint type="slide" axis="0 1 0"/><joint type="slide" axis="0 0 1"/>
-    <geom type="sphere" size="{R}" mass="{p.mass}"/></body></worldbody></mujoco>""")
+    {body}</worldbody></mujoco>""")
     model.hfield_data[:] = ((h - low) / span).ravel()
     return model
 
