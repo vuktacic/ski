@@ -26,8 +26,8 @@ def features(past):
     return np.column_stack((np.real(v), np.imag(v))).ravel()
 
 
-def examples(db, split):
-    rows = []
+def windows(db, split):
+    """Shared cohort for two-second and multi-horizon predictions."""
     for run in db.execute(
         "SELECT * FROM runs WHERE source='slopes' AND split=? ORDER BY run_id", (split,)
     ):
@@ -42,23 +42,30 @@ def examples(db, split):
                 for i, f in enumerate(w[:4])
             ):
                 continue
-            bearing = now["bearing_deg"]
-            target = local_path(d[1], bearing)
-            arc = local_path(forecast(w[3], now, [2.0])[1, 0], bearing)
-            row = {
-                "day": run["day"],
-                "run": run["run_number"],
-                "seq": now["seq"],
-                "speed": now["speed_mps"],
-                "forward": target.real,
-                "left": target.imag,
-                "straight_forward": 2 * now["speed_mps"],
-                "straight_left": 0.0,
-                "arc_forward": arc.real,
-                "arc_left": arc.imag,
-            }
-            row.update({f"x{i}": v for i, v in enumerate(features(w[:5]))})
-            rows.append(row)
+            yield run, w, d
+
+
+def examples(db, split):
+    rows = []
+    for run, w, d in windows(db, split):
+        now = w[4]
+        bearing = now["bearing_deg"]
+        target = local_path(d[1], bearing)
+        arc = local_path(forecast(w[3], now, [2.0])[1, 0], bearing)
+        row = {
+            "day": run["day"],
+            "run": run["run_number"],
+            "seq": now["seq"],
+            "speed": now["speed_mps"],
+            "forward": target.real,
+            "left": target.imag,
+            "straight_forward": 2 * now["speed_mps"],
+            "straight_left": 0.0,
+            "arc_forward": arc.real,
+            "arc_left": arc.imag,
+        }
+        row.update({f"x{i}": v for i, v in enumerate(features(w[:5]))})
+        rows.append(row)
     return rows
 
 

@@ -61,3 +61,7 @@ Run `python -m skier.speed_only` with the frozen quality database. This trains t
 ## Velocity history
 
 Run `python -m skier.history` for the matched two-second comparison or add `--zero-history` to reproduce the alternative initialization. Artifacts go under `internal-docs/artifacts/forecast/history/` and `history_zero/` respectively. Each row uses five measured velocity pairs ordered from four seconds ago through now, rotated into current forward/left axes. Only the current speed reaches the speed-only control. Both models use MSE, identical batches and the same 100-epoch schedule. The 10 s future window retains the baseline cohort rule, though only the 2 s point is a label.
+
+## Four-point trajectory prediction
+
+Run `python -m skier.trajectory` to train two 10→8→8 networks with the same initialization and example order on the velocity-history cohort. Each predicts forward and left displacement at 1, 2, 3 and 4 seconds in the original heading frame. Compare equal weights to normalized weights of 4, 3, 2 and 1 on the per-time coordinate MSE. Open `internal-docs/artifacts/forecast/trajectory/review.html` to inspect every validation path. The adjacent files contain both state dictionaries, scores and validation predictions.

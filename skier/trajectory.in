@@ -1,0 +1,37 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Four-second forecasts</title>
+<style>body{margin:0;font:14px system-ui;color:var(--foreground,inherit);font-variant-numeric:tabular-nums}header,nav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}select,button{color:inherit;background:transparent;border:1px solid #8995a6;border-radius:6px;padding:5px;font:inherit}option{background:Canvas;color:CanvasText}svg{width:100%;display:block}text{fill:currentColor;font:13px system-ui}table{width:100%;border-collapse:collapse;margin:8px 0 15px}td,th{text-align:right;padding:4px;border-bottom:1px solid #93959855}td:first-child,th:first-child{text-align:left}p{margin:6px 0}button{cursor:pointer}</style>
+<header><b>Position error · 1,904 validation windows</b><select aria-label="Error statistic" id="metric"><option value="median_m">Median</option><option value="p90_m">90th percentile</option><option value="mean_m">Mean</option></select></header>
+<table><thead><tr><th>Forecast</th><th>1 s</th><th>2 s</th><th>3 s</th><th>4 s</th></tr></thead><tbody></tbody></table>
+<nav><b>Recorded and predicted paths</b><select id="pick" aria-label="Validation example"></select></nav>
+<p><span style="color:#10ae91">● GPS</span>　<span style="color:#e69333">● Equal</span>　<span style="color:#409ceb">● Early</span>　<label><input type="checkbox" id="arc">Curvature</label></p>
+<svg viewBox="0 0 640 270" aria-label="Local horizontal path, markers at one-second intervals"></svg>
+<nav><span>One marker per second</span><span id="miss"></span></nav>
+<script>
+const [scores,paths]=__DATA__, $=s=>document.querySelector(s),names={straight:"Straight",arc:"Curvature",accelerating_arc:"Arc + accel.",equal:"Equal",early:"Early"};
+function table(){
+ let k=$('#metric').value;
+ $('tbody').innerHTML=Object.entries(names).map(([name,label])=>'<tr><td>'+label+'</td>'+scores.filter(r=>r.model===name).map(r=>{
+ let best=Math.min(...scores.filter(v=>v.seconds===r.seconds).map(v=>+v[k])),v=+r[k];
+ return '<td>'+(v===best?'<strong>':'')+v.toFixed(2)+' m'+(v===best?'</strong>':'')+'</td>'
+ }).join('')+'</tr>').join('')
+}
+const pick=$('#pick');
+paths.forEach(([label],i)=>pick.add(new Option(label,i)));
+function draw(){
+ const [,p]=paths[+pick.value],keys=$('#arc').checked?['arc','equal','early','gps']:['equal','early','gps'];
+ const colors={arc:'#96969e',gps:'#10ae91',equal:'#e69333',early:'#409ceb'},a=[[0,0],...keys.flatMap(k=>p[k])],xs=a.map(q=>q[0]),ys=a.map(q=>q[1]);
+ let w=Math.max(...xs)-Math.min(...xs),h=Math.max(...ys)-Math.min(...ys),scale=Math.min(544/w,190/h),X=x=>55+(x-Math.min(...xs))*scale,Y=y=>130+((Math.max(...ys)+Math.min(...ys))/2-y)*scale;
+ let s='';
+ for(let x=0;x<=Math.max(...xs);x+=10)s+='<path d="M'+X(x)+' 19v211" stroke="currentColor" opacity=".14"/><text x="'+X(x)+'" y="248" text-anchor="middle">'+x+'</text>';
+ s+='<path d="M40 '+Y(0)+'H627" stroke="currentColor" opacity=".36"/><text x="12" y="15">↑ Left (m)</text><text x="320" y="265" text-anchor="middle">Forward (m) →</text>';
+ for(let y=-100;y<=100;y+=10)if(Y(y)>30&&Y(y)<230)s+='<text x="32" y="'+(Y(y)+4)+'" text-anchor="end">'+y+'</text>';
+ for(let k of keys){
+ const pts=[[0,0],...p[k]].map(([x,y])=>X(x)+','+Y(y)).join(' ');
+ s+='<polyline points="'+pts+'" stroke="'+colors[k]+'" fill="none" stroke-width="3" '+(k==='equal'?'stroke-dasharray="6 4"':'')+'/>';
+ p[k].forEach(([x,y],i)=>s+='<circle cx="'+X(x)+'" cy="'+Y(y)+'" r="4" fill="'+colors[k]+'"><title>'+k+' · '+(i+1)+' s · ('+x+', '+y+') m</title></circle>')
+ }
+ $('svg').innerHTML=s;
+ $('#miss').textContent='4 s miss · '+['equal','early'].map(k=>k+' '+Math.hypot(...p[k][3].map((v,i)=>v-p.gps[3][i])).toFixed(1)+' m').join(' · ')
+}
+$('#metric').onchange=table;pick.onchange=draw;$('#arc').onchange=draw;table();draw()
+</script>
