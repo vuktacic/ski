@@ -37,8 +37,8 @@ def forecast(previous, current, t):
     )
 
 
-def evaluate(window):
-    previous, current, *future = window
+def measured_path(window):
+    _, current, *future = window
     t = np.array([f["time_s"] - current["time_s"] for f in future])
     if np.max(abs(t - np.arange(1, 11))) > 0.1:
         return None
@@ -49,7 +49,15 @@ def evaluate(window):
         [f["lat"] for f in future],
     )
     measured = np.array(dist) * np.exp(1j * np.radians(90 - np.array(az)))
-    return abs(forecast(previous, current, t) - measured)
+    return t, measured
+
+
+def evaluate(window):
+    path = measured_path(window)
+    if path is None:
+        return None
+    t, measured = path
+    return abs(forecast(window[0], window[1], t) - measured)
 
 
 def report():

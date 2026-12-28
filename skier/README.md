@@ -53,3 +53,7 @@ Stage 2 frames contain time, east, north, height, east and north velocity, slope
 Run `python -m skier.forecast` on the frozen quality database to regenerate `internal-docs/artifacts/forecast/baseline.csv`. Each Slopes forecast uses two measured fixes and scores ten subsequent measured positions at actual elapsed times within 0.1 s of each whole second. Require a complete moving window for every horizon. This selects sustained motion, so the scores do not represent starts, stops or sparse sections. The offline quality mask only selects windows.
 
 Extrapolate straight, along a circular arc, or along that arc with constant tangential acceleration until stopped. Estimate curvature from wrapped heading change divided by trapezoidal distance over the preceding interval. Score horizontal endpoint distance in metres against local east and north displacements derived from WGS84. Samples overlap and longer runs contribute more windows. Reuse identical forecast starts for model comparisons.
+
+## Speed-only training
+
+Run `python -m skier.speed_only` with the frozen quality database. This trains two 34-parameter networks to predict forward and left displacement in metres after two seconds. Both use the same initial weights and batch order. Only the coordinate loss differs (MSE or MAE). Checkpoints, predictions and per-epoch endpoint errors are saved under `internal-docs/artifacts/forecast/speed/`. The script uses CUDA when available. It compares both models with straight travel on identical measured examples.
