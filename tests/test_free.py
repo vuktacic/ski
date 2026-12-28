@@ -44,3 +44,15 @@ class Free(unittest.TestCase):
         angle = np.radians([170, -175, -161, -164, -160, 169, 155])
         f[:, 4:6] = np.column_stack([np.cos(angle), np.sin(angle)])
         np.testing.assert_allclose(turns(f), [30, -45])
+
+    def test_trace_uses_real_sensor_and_guard_cadences(self):
+        self.site.mask[:, 108:] = 2
+        policy = self.policy()
+        policy.trace = {"rays": [], "projection": []}
+        for _ in range(11):
+            policy(100, 100, 10, 0, 10, Plane())
+        rays = np.array(policy.trace["rays"])
+        self.assertEqual(rays.shape, (2, 7, 2))
+        np.testing.assert_allclose(rays[:, 3], [[108, 100]] * 2)
+        self.assertEqual(np.shape(policy.trace["projection"]), (11, 21, 2))
+        self.assertTrue(policy.interventions)

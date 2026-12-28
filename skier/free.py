@@ -150,6 +150,7 @@ class Policy:
         self.rng = np.random.default_rng(seed)
         self.history = deque(maxlen=6)
         self.decisions = []
+        self.trace = None
         self.tick = 0
         west = int(ground.west - site.g.west)
         north = int(site.g.north - ground.north)
@@ -195,6 +196,13 @@ class Policy:
             raise ValueError("Stopped")
         if self.tick % 10 == 0:
             x = self.site.features(pos, v, self.history[0])
+            if self.trace is not None:
+                rays = angle(v) + RAYS
+                self.trace["rays"].append(
+                    pos
+                    + ((x[4:] + 1) * 22)[:, None]
+                    * np.column_stack([np.cos(rays), np.sin(rays)])
+                )
             output = self.model(torch.tensor(x, dtype=torch.float32)).numpy()
             self.target = np.clip(12 + 4 * output[-1], 7, 16)
             logits = output[:-1] + self.screen(pos, v, self.target)
@@ -229,6 +237,8 @@ class Policy:
         pts = pos + 0.1 * h * np.cumsum(
             np.column_stack([np.cos(yaw), np.sin(yaw)]), axis=0
         )
+        if self.trace is not None:
+            self.trace["projection"].append(pts)
         if self.site.clear[lookup(self.site.g, pts)].min() < self.clearance:
             self.interventions.append(self.tick - 1)
             return self.guard(col, row, vx, vy, speed, p)

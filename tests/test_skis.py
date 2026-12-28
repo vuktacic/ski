@@ -54,3 +54,17 @@ class CoupledSkis(unittest.TestCase):
         self.assertGreater(l[2], 50)
         self.assertAlmostEqual(l[2] + r[2], 100, delta=0.02)
         self.assertAlmostEqual(l[9], -r[9], delta=0.1)
+
+    def test_dense_output_preserves_original_states(self):
+        def run(dense):
+            return simulate(
+                self.flat,
+                [0, 20, 50, 10, 0],
+                lambda *args: (0.03, 0.1),
+                duration=0.4,
+                dense=dense,
+            )[0]
+
+        raw = run(True)
+        self.assertEqual(len(raw), 201)
+        np.testing.assert_array_equal(raw[::25], run(False))

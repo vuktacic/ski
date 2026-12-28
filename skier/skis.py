@@ -49,7 +49,15 @@ def clip(x, b):
 
 
 def simulate(
-    ground, start, planner, duration=20, dt=0.002, grip=1, *, keep_stops=False
+    ground,
+    start,
+    planner,
+    duration=20,
+    dt=0.002,
+    grip=1,
+    *,
+    keep_stops=False,
+    dense=False,
 ):
     p = Plane(dt=dt, grip=grip)
     m = world(ground, p, body(p))
@@ -134,7 +142,7 @@ def simulate(
             gap += dt
             longest = max(longest, gap)
         d.qfrc_applied[:3] = force
-        if i % round(0.05 / dt) == 0:
+        if dense or i % round(0.05 / dt) == 0:
             frames.append(
                 [
                     i * dt,
