@@ -145,3 +145,35 @@ Use a fresh output folder if changing an input or camera. The camera follows
 the simulated path, with the skier's height and local up vector adjusted to
 the visible terrain mesh. Limbs, tracks and lighting are illustrative.
 See [terrain notices](../terrain/ATTRIBUTION.md).
+
+### Continuous 1080p60 film
+
+Use the selected Black Mountain JSON from the full descent experiment above.
+Run these commands from the repository root using the project and Blender
+Python environments respectively.
+
+```sh
+ride=internal-docs/artifacts/forecast/free/descent/2024-03-17-10-2037
+OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 .venv/bin/python -m skier.film_trace "$ride.json"
+~/.cache/ski-terrain/env/bin/python -m terrain.film_export "$ride"
+.venv/bin/python -m terrain.film_gpu "$ride"
+```
+
+The first pass checks exact agreement with the original 20 Hz poses and guard
+ticks. It records all 500 Hz physics steps and linearly samples motion at
+60 Hz. The second pass loads the Cypress Blender scene, extracts local terrain,
+conifers and skier meshes, and animates the rig. The final pass uses EGL,
+ModernGL, GPU shadow maps and 4× MSAA to rasterize every frame directly at
+1920 × 1080 and pipe it to ffmpeg. It writes `Black-Mountain-60fps.mp4`.
+The look differs from Cycles. The camera moves continuously. Credits follow
+the final pose.
+
+- The solid trail maps horizontal speed to blue, cyan, gold and red at 6, 12,
+  14.1 and 16 m/s. The colour scale emphasizes this descent's speed range.
+- The violet arc and dashed radius use local horizontal speed divided by
+  smoothed heading rate. They fade out in straight sections and at low speed.
+- Dashes ahead show the controller's 2.1-second projection every 0.2 seconds.
+  Orange indicates that the clearance planner overrode that proposal.
+- Seven rays originate at each two-second model observation. A red tip marks
+  detected blocked or unknown terrain. The 44 m no-hit reading represents
+  an open ray sampled through 42 m.

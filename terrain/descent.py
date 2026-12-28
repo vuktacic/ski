@@ -110,6 +110,7 @@ def skier():
             part(hand + tilt * 0.06, tip, 0.014, black, box=True)
             part(tip, tip + tilt * 0.023, 0.05, black)
 
+    pose.pieces = pieces
     return pose
 
 
