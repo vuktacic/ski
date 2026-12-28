@@ -1,0 +1,30 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Measured skiing patterns</title>
+<style>
+body{margin:0;font:14px system-ui;color:var(--foreground,inherit);font-variant-numeric:tabular-nums}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}b{font-size:15px}select{padding:5px;color:inherit;border:1px solid #8191a4;background:transparent;border-radius:6px;font:inherit}option{background:Canvas;color:CanvasText}
+p{margin:8px 0}table{font:inherit;width:100%;text-align:right;border-collapse:collapse;margin:6px 0 10px}td,th{border-bottom:1px solid #80808044;padding:5px 2px}td:first-child,th:first-child{text-align:left}
+.r{display:flex;align-items:center;gap:6px;padding:4px 0}.track{position:relative;background:#8693a322;border-radius:5px;height:10px;flex:1}.range,.dot{display:block;position:absolute;height:10px;border-radius:4px;background:#2aaaabbb}.dot{width:4px;height:18px;top:-4px;background:#ea9930}.r span{width:105px}.r strong{width:66px;text-align:right}small{display:block;line-height:1.45;opacity:.84}section{margin:14px 0} @media(max-width:480px){table{font-size:12px}.r span{width:77px}}
+</style>
+<header><b>Minimum heading change</b><select id="cut" aria-label="Minimum heading change"><option value="10">10° · include shallow bends</option><option value="20" selected>20° · main estimate</option><option value="30">30° · larger turns</option></select></header>
+<section><header><b>Radius and timing</b><select id="group" aria-label="Subset"></select></header>
+<p id="n"></p><div id="bars"></div><small>Teal = middle half of estimates. Orange = median. Radius and time use separate scales.</small><p id="asym"></p></section>
+<b>All resorts · winter ending in each year</b>
+<table><thead><tr><th>Winter</th><th>Arcs</th><th>Median radius</th><th>One arc</th><th>Linked pair</th></tr></thead><tbody id="yr"></tbody></table>
+<header><b>Changes on similar ground</b><select id="rad" aria-label="Matching limits"><option value="10">10 m · 30°</option><option selected value="15">15 m · 45°</option><option value="20">20 m · 60°</option></select></header>
+<table><thead><tr><th>Resort · winters</th><th>Pairs</th><th>Speed</th><th>Turning</th></tr></thead><tbody id="season"></tbody></table>
+<small>Median change per matched four-second section, later minus earlier. Turning measures absolute heading change per second, independent of the turn cutoff. Whistler has only one day in winter 2024.</small>
+<script>
+const data=__DATA__,$=id=>document.getElementById(id),num=x=>x.toLocaleString('en-US'),round=x=>Number(x.toFixed(1)),delta=x=>(x>0?'+':'')+x.toFixed(2)
+for(const g of ['All','Cypress Mountain','Whistler Blackcomb','Sun Peaks Resort','2024','2025','2026'])$('group').add(new Option(g==='All'?'All recordings':g,g))
+function show(){
+ const all=data.profiles[$('cut').value],p=all[$('group').value]
+ $('n').textContent=num(p.all.n)+' GPS arcs · '+num(p.pairs)+' adjacent pairs · '+p.days+' days'
+ const bar=(label,a,u,max)=>{if(!a)return ''; const [l,m,h]=a;return '<div class="r"><span>'+label+'</span><div class="track"><i class="range" style="left:'+100*l/max+'%;width:'+100*(h-l)/max+'%"></i><i class="dot" style="left:'+100*m/max+'%"></i></div><strong>'+round(m)+u+'</strong></div>'}
+ const max=Math.max(125,p.left.radius[2],p.right.radius[2],p.all.radius[2])*1.05
+ $('bars').innerHTML=bar('All arcs',p.all.radius,' m',max)+bar('Left',p.left.radius,' m',max)+bar('Right',p.right.radius,' m',max)+bar('One arc',p.all.duration,' s',Math.max(12,p.cycle?.[2]||0))+bar('Linked pair',p.cycle,' s',Math.max(12,p.cycle?.[2]||0))
+ $('asym').textContent=p.pairs?'Left was tighter in '+(100*p.tighter/p.pairs).toFixed(1)+'% of adjacent pairs.':'No adjacent pair.'
+ $('yr').innerHTML=[2024,2025,2026].map(y=>{const a=all[y];return '<tr><td>'+y+'</td><td>'+num(a.all.n)+'</td><td>'+round(a.all.radius[1])+' m</td><td>'+round(a.all.duration[1])+' s</td><td>'+round(a.cycle[1])+' s</td></tr>'}).join('')
+ $('season').innerHTML=data.seasons.filter(r=>r.radius==$('rad').value).map(r=>'<tr><td>'+r.resort.split(' ')[0]+' · '+r.early+'–'+String(r.late).slice(2)+'</td><td>'+r.n+'</td><td>'+delta(r.speed[2][1])+' km/h</td><td>'+delta(r.turn[2][1])+'°/s</td></tr>').join('')
+}
+$('rad').onchange=$('cut').onchange=$('group').onchange=show;show()
+</script>
