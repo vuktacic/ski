@@ -136,8 +136,11 @@ To film one of these trajectories in the existing Blender scene, set
 `run=internal-docs/artifacts/forecast/free/descent/2024-03-17-10-2037.json`.
 Run `python -m terrain.descent "$run"` in the terrain environment, then
 `python -m terrain.descent_movie "$run" --title "Black Mountain"`.
-The second command needs Pillow, NumPy, DejaVu Sans and ffmpeg. The resulting
-`descent.mp4` is under the run's stem directory. Existing frames are reused.
+The second command needs Pillow, NumPy, Liberation Sans and ffmpeg. The resulting
+`descent.mp4` is under the run's stem directory. It shows speed and elevation
+in one corner, with progress measured along the simulated line. Add
+`--clean` to write `clean.mp4` without graphics during the ride. Both cuts
+include five seconds of credits at the end. Existing frames are reused.
 Use a fresh output folder if changing an input or camera. The camera follows
 the simulated path, with the skier's height and local up vector adjusted to
 the visible terrain mesh. Limbs, tracks and lighting are illustrative.
