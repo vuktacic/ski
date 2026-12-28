@@ -93,3 +93,7 @@ The recorded window selects an initial position and velocity only. The starting 
 ## Season weighting
 
 Run `python -m skier.recent` for a paired supervised comparison on Cypress. The experiment keeps the turn classifier, controller, seed and training schedule fixed. It compares uniform weighting with quarter weight for winter 2023–24. Scores, checkpoints and rollouts are saved in `internal-docs/artifacts/forecast/free/recent/`. The two January validation dates were used in prior development and are held out of these fits.
+
+## Controller refinement
+
+Run `python -m skier.refine` after `python -m skier.recent`. This reuses the recent-season checkpoint and compares its saved baseline against smaller heading targets, an earlier clearance override, and both changes together. It saves every completed rollout, counts stalls, and compares measured motion over the first 20 seconds of starts completed by every setting. Outputs are in `internal-docs/artifacts/forecast/free/refine/`. To render a rollout there, pass that directory as `--folder` and its JSON stem as `--name` to `python -m skier.free_video`.

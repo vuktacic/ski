@@ -145,7 +145,7 @@ def train(site):
 
 
 class Policy:
-    def __init__(self, site, ground, model, seed):
+    def __init__(self, site, ground, model, seed, turn_scale=1.0, clearance=4.0):
         self.site, self.g, self.model = site, ground, model
         self.rng = np.random.default_rng(seed)
         self.history = deque(maxlen=6)
@@ -160,6 +160,8 @@ class Policy:
             ],
         )
         self.interventions = []
+        self.turn_scale = turn_scale
+        self.clearance = clearance
 
     def screen(self, pos, v, target):
         # Predict candidate arcs and their straight exits. Penalize close obstacles
@@ -167,7 +169,7 @@ class Policy:
         speed = np.linalg.norm(v)
         a = angle(v)
         t = np.arange(0.1, 3.51, 0.1)[:, None]
-        yaw = a + np.minimum(t / 2, 1) * np.radians(ANGLES)
+        yaw = a + np.minimum(t / 2, 1) * np.radians(ANGLES * self.turn_scale)
         length = speed + (target - speed) * np.minimum(t / 2, 1)
         paths = pos + np.cumsum(
             0.1 * length[..., None] * np.stack([np.cos(yaw), np.sin(yaw)], axis=-1),
@@ -199,7 +201,7 @@ class Policy:
             probs = np.exp(logits - logits.max())
             probs /= probs.sum()
             turn = self.rng.choice(ANGLES, p=probs)
-            self.goal = angle(v) + np.radians(turn)
+            self.goal = angle(v) + np.radians(turn * self.turn_scale)
             self.decisions.append(
                 [
                     self.tick / 5,
@@ -227,7 +229,7 @@ class Policy:
         pts = pos + 0.1 * h * np.cumsum(
             np.column_stack([np.cos(yaw), np.sin(yaw)]), axis=0
         )
-        if self.site.clear[lookup(self.site.g, pts)].min() < 4:
+        if self.site.clear[lookup(self.site.g, pts)].min() < self.clearance:
             self.interventions.append(self.tick - 1)
             return self.guard(col, row, vx, vy, speed, p)
         self.guard.previous = k
@@ -257,9 +259,9 @@ def turns(f):
     return np.diff(yaw[pivots])
 
 
-def trial(site, model, start, seed):
+def trial(site, model, start, seed, **policy_options):
     ground = site.patch(start[1:3])
-    policy = Policy(site, ground, model, seed)
+    policy = Policy(site, ground, model, seed, **policy_options)
     f, _ = simulate(ground, start, policy, duration=30)
     v = np.linalg.norm(f[:, 4:6], axis=1)
     pads = f[:, 17:].reshape(-1, 2)

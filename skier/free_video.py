@@ -3,6 +3,7 @@
 import argparse
 import json
 import subprocess
+from pathlib import Path
 
 import moderngl as gl
 import numpy as np
@@ -194,8 +195,8 @@ def figure(g, f):
     return np.vstack(pts), np.vstack(cols)
 
 
-def movie(name, preview):
-    trial = json.loads((ROOT / f"{name}.json").read_text())
+def movie(name, preview, folder=ROOT):
+    trial = json.loads((folder / f"{name}.json").read_text())
     frames = np.array(trial["frames"])
     lo = np.floor(frames[:, 1:3].min(0)).astype(int) - 185
     hi = np.ceil(frames[:, 1:3].max(0)).astype(int) + 185
@@ -303,7 +304,7 @@ def movie(name, preview):
 
     if preview:
         for i in [30, 174, 340, 520]:
-            frame(i).save(ROOT / f"check{i}.png")
+            frame(i).save(folder / f"check{i}.png")
         return
     cmd = [
         "ffmpeg",
@@ -331,13 +332,13 @@ def movie(name, preview):
         "yuv420p",
         "-movflags",
         "+faststart",
-        str(ROOT / "cypress.mp4"),
+        str(folder / "cypress.mp4"),
     ]
     with subprocess.Popen(cmd, stdin=subprocess.PIPE) as proc:
         for i in range(600):
             img = frame(i)
             if i == 174:
-                img.save(ROOT / "poster.png")
+                img.save(folder / "poster.png")
             proc.stdin.write(img.tobytes())
     if proc.returncode:
         raise RuntimeError("ffmpeg failed")
@@ -347,4 +348,5 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--preview", action="store_true")
     parser.add_argument("--name", default="2025-01-11-7")
+    parser.add_argument("--folder", type=Path, default=ROOT)
     movie(**vars(parser.parse_args()))
