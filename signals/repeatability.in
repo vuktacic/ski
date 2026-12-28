@@ -1,0 +1,15 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Repeat passes</title>
+<style>body{margin:0;font:14px system-ui;font-variant-numeric:tabular-nums;color:var(--foreground,inherit)}header,.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}select{font:inherit;padding:5px;color:inherit;background:transparent;border:1px solid #8191a4;border-radius:5px}option{background:Canvas;color:CanvasText}header b{margin-right:auto}p{margin:9px 0}section{padding:9px 0;border-top:1px solid #8c99aa55}.row{margin-top:5px}.row span{width:160px}.row div{flex:1}.row i{display:block;height:10px;border-radius:3px}.row strong{width:87px;text-align:right}small{line-height:1.4}</style>
+<header><b>How much did two passes differ?</b><select id="resort" aria-label="Resort"><option value="All">All resorts</option><option>Whistler Blackcomb</option><option>Cypress Mountain</option><option>Sun Peaks Resort</option></select><select id="radius" aria-label="Matching tolerance"><option value="10">10 m · 30°</option><option selected value="15">15 m · 45°</option><option value="20">20 m · 60°</option></select></header>
+<p id="count"></p><main></main><small>Each bar shows the median absolute difference. Shorter bars mean closer matches. “Elsewhere” uses the same comparison day and resort, at least 150 m away. Direction tolerance applies to all three groups.</small>
+<script>
+const data=__DATA__, $=q=>document.querySelector(q);
+function render(){
+const rows=data.filter(r=>r.resort===$('#resort').value&&r.radius==$('#radius').value)
+$('#count').textContent=Number(rows[0].n).toLocaleString('en-US')+' four-second sections · measured Slopes GPS only'
+$('main').innerHTML=['Average speed','Amount of turning · absolute heading change per second','Speed change from start to finish'].map((label,i)=>{
+const unit=i===1?'°/s':' km/h',scale=i===1?1:3.6
+return '<section><b>'+label+'</b>'+rows.slice(i*3,i*3+3).map((r,j)=>'<div class="row"><span>'+['Same day · nearby','Other day · nearby','Other day · elsewhere'][j]+'</span><div><i style="background:'+['#8495b1','#12b495','#df9a39'][j]+';width:'+r.median_gap/[2.4,5,2.5][i]*100+'%"></i></div><strong>'+(scale*r.median_gap).toFixed(2)+unit+'</strong></div>').join('')+'</section>'}).join('')
+}
+$('#radius').onchange=$('#resort').onchange=render;render()
+</script>
