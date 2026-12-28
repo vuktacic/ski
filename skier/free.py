@@ -83,17 +83,19 @@ class Site:
         return Terrain(z[::-1], x - 500, y + 500)
 
 
-def examples(site):
+def examples(site, dates=None, include_dates=False):
     from pyproj import Transformer
 
     from terrain import ORIGIN
 
     proj = Transformer.from_crs(4326, 3157, always_xy=True)
-    features, labels, speeds = [], [], []
+    features, labels, speeds, days = [], [], [], []
     with connect(FROZEN) as db:
         for r in db.execute(
-            "select * from runs where split='train' and day<'2025' and resort='Cypress Mountain' order by run_id"
+            "select * from runs where split='train' and resort='Cypress Mountain' order by run_id"
         ):
+            if r["day"] >= "2025" if dates is None else r["day"] not in dates:
+                continue
             for w in quality_windows(db, r["run_id"], 4):
                 now = w[1]
                 lon, lat = now["lon"], now["lat"]
@@ -110,12 +112,15 @@ def examples(site):
                 velocity = now["speed_mps"] * np.column_stack([np.sin(az), np.cos(az)])
                 features.append(site.features(pos, velocity[1], velocity[0]))
                 labels.append(np.argmin(abs(ANGLES - np.degrees(wrap(az[1] - az[3])))))
+                days.append(r["day"])
                 speeds.append((w[3]["speed_mps"] - 12) / 4)
-    return (
+    tensors = (
         torch.tensor(np.stack(features), dtype=torch.float32),
         torch.tensor(labels),
         torch.tensor(speeds),
     )
+
+    return (*tensors, days) if include_dates else tensors
 
 
 def train(site):

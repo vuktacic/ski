@@ -89,3 +89,7 @@ Run `python -m skier.free` to train the turn classifier and speed predictor and 
 The model sees speed, recent heading change, gravity along and across travel and seven clearance readings. Two-second heading changes are quantized to 11 categories. A sampled choice uses learned scores adjusted for local vertical drop and obstacle clearance. The target speed comes from a second output, bounded to 7–16 m/s. Steering and braking run at 5 Hz. If a short projection approaches flagged cells the scripted planner takes over for that tick. These rules and the terrain mask are approximate. The simulated skier is a hybrid controller.
 
 The recorded window selects an initial position and velocity only. The starting run number identifies the launch, not the path. The video uses simulated pose, illustrative limbs, a smoothed terrain mesh and stylized trees. Map data © OpenStreetMap contributors (ODbL). See [terrain attribution](../terrain/ATTRIBUTION.md).
+
+## Season weighting
+
+Run `python -m skier.recent` for a paired supervised comparison on Cypress. The experiment keeps the turn classifier, controller, seed and training schedule fixed. It compares uniform weighting with quarter weight for winter 2023–24. Scores, checkpoints and rollouts are saved in `internal-docs/artifacts/forecast/free/recent/`. The two January validation dates were used in prior development and are held out of these fits.
