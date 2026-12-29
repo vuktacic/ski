@@ -83,7 +83,14 @@ class Site:
         return Terrain(z[::-1], x - 500, y + 500)
 
 
-def examples(site, dates=None, include_dates=False):
+def training_windows(db, run_id, assisted):
+    """Both history fixes must be measured. Only future slots may be inferred."""
+    for w in quality_windows(db, run_id, 4, assisted=assisted):
+        if w[0]["observed"] and w[1]["observed"]:
+            yield w
+
+
+def examples(site, dates=None, include_dates=False, *, assisted=False, counts=None):
     from pyproj import Transformer
 
     from terrain import ORIGIN
@@ -96,7 +103,7 @@ def examples(site, dates=None, include_dates=False):
         ):
             if r["day"] >= "2025" if dates is None else r["day"] not in dates:
                 continue
-            for w in quality_windows(db, r["run_id"], 4):
+            for w in training_windows(db, r["run_id"], assisted):
                 now = w[1]
                 lon, lat = now["lon"], now["lat"]
                 xy = np.array(proj.transform(lon, lat))
@@ -108,6 +115,9 @@ def examples(site, dates=None, include_dates=False):
                     and south + 45 < pos[1] < north_edge - 45
                 ):
                     continue
+                if counts is not None:
+                    provenance = "".join(str(f["observed"]) for f in w)
+                    counts[provenance] += 1
                 az = np.arctan2(*north) + np.radians([f["bearing_deg"] for f in w])
                 velocity = now["speed_mps"] * np.column_stack([np.sin(az), np.cos(az)])
                 features.append(site.features(pos, velocity[1], velocity[0]))
