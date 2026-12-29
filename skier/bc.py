@@ -142,6 +142,7 @@ def _eval_descent_job(job):
     )
     arrival_s = arrival_time(f)
     guards = [i for i in policy.interventions if i * 4 < len(f) - 1]
+    flags_pre = int(hits[f[:, 0] <= arrival_s].sum()) if arrival_s is not None else int(hits.sum())
     return f"{key}-{seed}", {
         "arrived": arrival_s is not None,
         "arrival_s": arrival_s,
@@ -149,6 +150,7 @@ def _eval_descent_job(job):
         "drop": float(f[0, 3] - f[-1, 3]),
         "distance": float(np.linalg.norm(np.diff(f[:, 1:3], axis=0), axis=1).sum()),
         "flags": int(hits.sum()),
+        "flags_to_base": flags_pre,
         "interventions": len(guards),
         "turns": len(turns(f)),
     }
@@ -234,6 +236,9 @@ def evaluate_actor(
                     grp_res[run_id] = metrics
             descents[grp_name] = {
                 "arrived": sum(v["arrived"] for v in grp_res.values()),
+                "clear_to_base": sum(
+                    v["arrived"] and v["flags_to_base"] == 0 for v in grp_res.values()
+                ),
                 "clear_arrived": sum(
                     v["arrived"] and v["flags"] == 0 for v in grp_res.values()
                 ),

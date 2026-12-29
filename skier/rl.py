@@ -730,6 +730,7 @@ def train_ppo(
         )
         final_evals[mode_name] = ev
         bm = ev["descents"]["Black Mountain"]["arrived"]
+        bm_base = ev["descents"]["Black Mountain"].get("clear_to_base", 0)
         bm_clr = ev["descents"]["Black Mountain"]["clear_arrived"]
         st = ev["descents"]["Strachan"]["arrived"]
         st_clr = ev["descents"]["Strachan"]["clear_arrived"]
@@ -738,7 +739,7 @@ def train_ppo(
             f"[FINAL {mode_name}] clear={ev['all']['clear']}/104 "
             f"complete={ev['all']['complete']}/104 "
             f"overrides={ev['all']['overrides']}/{ev['all']['ticks']} "
-            f"BM={bm}/12(clr={bm_clr}) Strachan={st}/12(clr={st_clr}) "
+            f"BM={bm}/12(base_clr={bm_base},coast_clr={bm_clr}) Strachan={st}/12(clr={st_clr}) "
             f"speed={sp['speed_mps'] or 0:.2f} rad={sp['radius_m'] or 0:.1f}m",
             flush=True,
         )
