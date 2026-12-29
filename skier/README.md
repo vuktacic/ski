@@ -256,7 +256,7 @@ RL training spawns episodes strictly from the five Cypress `TRAIN` dates
 (keeping the two `VALIDATION` dates and all 104 short evaluation starts
 untouched). Final checkpoints are evaluated both **pure-NN** (`use_guard=False`,
 zero `screen()` and zero `Planner` overrides) and with an optional 4 m safety
-guard. See `internal-docs/research/rl-skier.md` for full multi-seed tables.
+guard. See `docs/research/rl-skier.md` for full multi-seed tables.
 
 ### Cinematic film and flyover
 

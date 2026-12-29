@@ -1,0 +1,9 @@
+# From a Gaussian ellipse to a trainable network
+
+The B+ 2 × 128 screening checkpoint gave a correlation of −0.483 between forward and lateral velocity residuals on validation gaps with at least 30° net leftward heading change. This is a group statistic. For illustration use −0.5, zero means and unit standard deviations. The model will learn a separate distribution for each input.
+
+Take two independent standard normal draws u and v. Set forward error to u and lateral error to −0.5u + √0.75 v. The variances are 1 and 0.25 + 0.75 = 1. The covariance is −0.5. This linear transformation produces a bivariate normal. For a forward error of +1 the conditional lateral mean is −0.5. Residuals (+1, −1) have about 1.95 times the density of (+1, +1) under this distribution.
+
+The lower triangular transformation L has rows [1, 0] and [−0.5, √0.75]. Its covariance is Σ = LLᵀ with rows [1, −0.5] and [−0.5, 1]. Cholesky decomposition recovers the unique lower triangular L with positive diagonal from a positive definite Σ. We can predict L directly. Since a nonzero vector a has aᵀΣa = ‖Lᵀa‖² > 0, every direction has positive variance. Diagonal entries are conditional scales and marginal variances are squared row lengths.
+
+For four correction means and ten free triangular entries, transform the four diagonal entries with softplus plus a small floor and leave the six remaining entries unrestricted. Solve Lz = y − μ. Joint negative log likelihood up to a common constant is ½‖z‖² + Σᵢ log Lᵢᵢ. Use the same sum convention and target units for both Gaussian models. A diagonal L recovers the independent Gaussian loss. Sample with μ + Lz for independent standard normal components of z. This distribution describes one missing fix. Sampling coherent paths across timestamps requires additional modeling.

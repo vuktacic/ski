@@ -1,0 +1,19 @@
+# First deterministic midpoint experiment
+
+Run sequentially from the repository root with the existing exports, frozen split, schema and training rows. Training replaces the twelve checkpoint files and results. Verification reloads each checkpoint, checks the validation row digest and exact aggregate metrics, then writes per-day results.
+
+```sh
+.venv/bin/python -m unittest tests.test_features tests.test_reconstruct tests.test_experiment
+.venv/bin/python -m signals.check_loss
+.venv/bin/python -m experiments.experiment.train
+.venv/bin/python -m experiments.experiment.verify
+```
+
+## Protocol
+
+- Use the existing 14 training dates and 12,491 matched windows. Use validation GPS only after metadata selects the three validation dates. Skip test sessions before parsing tracks. Apply the same windows, context requirement and five-fix flags to every variant, including the six-input model. Of 4,074 validation candidates, 26 lack eligible context and 2 are flagged. The remaining 4,046 comprise 2,153 on 2025-04-19, 370 on 2025-12-12 and 1,523 on 2026-03-14.
+- A uses duration, displacement, initial speed and final velocity in the initial forward/left frame. B adds endpoint elevation change. C also adds apparent descent angle. Context adds time intervals and velocity vectors from the previous and next visible fixes. Use the frozen schema's training means and population SDs. No hidden position or velocity is an input. The baseline uses the recorded query offset, while the direct network predicts the nominal midpoint with no extra time input. The schema fixes the six input sets.
+- Predict forward and left position and velocity. Direct labels are baseline plus residual. Correction labels are residual alone. For each arm decode the four raw outputs as **training target mean + training target population SD × output**, component by component. This centers large forward coordinates and gives the network comparable initial output ranges. Decode before loss so the target SDs never replace physical loss scales. Add the baseline to decoded corrections for scoring. Checkpoints include output center and spread, schema, column indices, arm, epoch, state and loss scales.
+- Baseline uses cubic Hermite position and time-weighted linear endpoint velocity. Loss averages squared position vector error divided by 0.578584² and squared velocity vector error divided by 1.187704², using unrounded training baseline RMS values in code. Training baseline is 1 by construction. Validation uses the same denominators. Metrics use Euclidean vector errors, absolute difference of speed magnitudes and absolute wrapped heading difference in degrees.
+- Reset seed 42 for every fit and use a separate CUDA generator seeded 42 for identical row permutations across widths. Two 64-unit ReLU layers, four linear outputs, float32, fused Adam at 0.001 with default betas and no weight decay. All 100 epochs use batches of 256 including the final partial batch. Save the earliest minimum validation loss. No hyperparameter search. Deterministic Torch algorithms and cuBLAS workspace configuration target repeatability on the same hardware and software. Results include versions, digests, per-fit seconds and epoch histories as pairs of online training and end-of-epoch validation loss. Selection uses float32, reported errors use double precision against original labels.
+- Overlapping windows are correlated and totals weight busier days more. Validation informed checkpoint choice and comparisons. One seed and three dates give limited evidence about generalization. Processed GPS may itself include smoothing. Eligibility uses hidden speed and quality checks, and context needs future observations. This evaluates synthetic gaps during motion, with no independent ground truth, causal use, subsecond validation or guarantee of consistency between position and velocity.

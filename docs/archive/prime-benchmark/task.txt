@@ -1,0 +1,9 @@
+Given the synthetic track below, report signed bearing changes for consecutive fixes, positive clockwise, in [-180,180). Exclude any pair whose time delta is outside [0.8,1.2] seconds. Do not bridge gaps. Return only a JSON array of [start_second, end_second, change_degrees]. No files or tools needed.
+time_s,bearing_deg
+0,358
+1,2
+2,355
+3,355
+7,10
+8,190
+9,180

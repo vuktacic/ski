@@ -10,7 +10,7 @@ Use Python 3.12 and PyTorch (tested with 2.8.0). Training requires CUDA. Run com
 python -m unittest discover
 ```
 
-Keep recording ZIPs under `data/`. Private notes, split manifests, checkpoints, estimates and generated reports live under `internal-docs/`. Both directories are ignored. Start with `internal-docs/README.md` and the roadmap in `internal-docs/checklist.md`. Project decisions and research notes live under `project/` and `research/` inside that private directory. Generated files live under `internal-docs/artifacts/`. Shared paths are defined in `local_paths.py`.
+Keep recording ZIPs under `data/`. Documentation, project decisions, research notes and portfolio summaries live under `docs/` (start with `docs/README.md` and `docs/checklist.md`). Large local outputs—split manifests, checkpoints, estimates, renders and generated reports—live under `internal-docs/artifacts/` (gitignored alongside `data/`). Shared local paths are defined in `local_paths.py`.
 
 ## Repository map
 
@@ -23,6 +23,7 @@ Keep recording ZIPs under `data/`. Private notes, split manifests, checkpoints, 
 | `experiments/` | Training, verification and evaluation scripts by research question |
 | `terrain/` | Measured mountain terrain: download, build, export and render |
 | `dataset/` | Build, verify, load and review the enriched archive |
+| `docs/` | Project decisions, research notes, roadmap, and portfolio writeup materials |
 | `tests/` | Unit tests for shared code, signals and experiments |
 
 ## Enriched archive

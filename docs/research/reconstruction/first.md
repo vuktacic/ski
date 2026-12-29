@@ -1,0 +1,17 @@
+# First direct midpoint model
+
+One fresh fit, seed 2026. Inputs are duration, forward/left displacement, initial speed, and final forward/left velocity. Targets are recorded midpoint position and velocity in the local frame. Training-only standardization, inverse output transform before the 50/50 loss. Two 64-unit ReLU layers, Adam 0.001, batch 256. Training loss averages batches during updates. Validation uses the weights at epoch end. Epoch 52 selected, patience 15 triggered at 67. Training time 14.50 s. 12,491 train and 4,046 validation windows, no test scoring. GPU training checkpoint verified via CPU inference using `.venv/bin/python -m experiments.first.verify` from repository root.
+
+Combined validation loss 1.1536 baseline vs 0.6785 direct. Lower on each validation date. Median position error rose from 0.301 to 0.333 m while RMS fell from 0.501 to 0.480 m. Median speed error fell from 0.278 to 0.222 m/s, heading from 2.52 to 1.89 degrees. Interpret as reconstruction of hidden GPS fixes, not physical ground truth. Windows overlap. One seed. No other models in this run.
+
+## Validation replay
+
+Run `.venv/bin/python -m experiments.first.replay` to rebuild [the replay](../../artifacts/reconstruction/first/replay.html). Longest consecutive eligible sequence per validation day, selecting alternate windows to simulate one retained GPS fix every two seconds. 121 hidden points across three clips. Coordinates are local and chained from retained displacements and bearings. Each view rotates the track to fit. Lines simply join samples. Baseline uses cubic position and blended velocity. The April 19 example at +13 and +15 s was chosen to show contrasting errors.
+
+Across all 4,046 overlapping validation examples the network was closer on 46.5% of positions and 71.6% of velocity vectors. Grouping by absolute wrapped endpoint heading change (<10°, 10–30°, ≥30°) gives 1,919 / 1,599 / 528 windows and 65.8% / 75.5% / 81.1% velocity wins. This exploratory breakdown is not a measure of ski technique. Check whether blending velocity vectors cuts across the arc during large heading changes.
+
+## Hypothesis before polar comparison
+
+If averaging velocity vectors creates artificial deceleration on bends, linearly interpolating speed and shortest-path heading separately should reduce median absolute speed error most in the ≥30° group. Check signed speed bias as well. Hold position interpolation, validation windows, network weights, and training loss scales fixed. A remaining neural advantage would suggest that chord shortening alone is insufficient to explain it.
+
+Result on the same 4,046 validation windows: median speed error fell from 0.278 to 0.237 m/s, versus 0.222 for the existing network. At ≥30° (528 windows), it fell from 0.803 to 0.361 m/s, and signed median speed error went from −0.791 to −0.069 m/s. Heading error in that group rose from 2.73° to 2.80°. The network's medians were 0.319 m/s and 2.19°. Combined validation loss with fixed training scales was 1.154 (Cartesian), 1.116 (polar), 0.679 (network). This supports a geometry effect but cannot identify the network’s internal computation. Angle bins describe endpoint differences, not complete turns. Test data untouched. Replay defaults to March 14 at +15 s, an illustrative case where velocity winner changes. Compare methods via the selector. Rebuild with the same replay command. See polar.json for metrics.
