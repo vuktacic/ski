@@ -40,6 +40,26 @@ class RLTests(unittest.TestCase):
             total_drop += info["drop"]
         self.assertGreater(total_drop, 1.0)
 
+    def test_numpy_forward_matches_torch(self):
+        import torch
+        from skier.policy_v2 import GaussianActor
+        from skier.rl import Critic, _np_actor, _np_critic
+
+        torch.manual_seed(0)
+        actor = GaussianActor(OBS_DIM_V2, hidden=64, layers=2).eval()
+        critic = Critic(OBS_DIM_V2, hidden=128, layers=2).eval()
+        x = np.random.default_rng(0).standard_normal(OBS_DIM_V2).astype(np.float32)
+        a_np = {k: v.detach().numpy() for k, v in actor.state_dict().items()}
+        c_np = {k: v.detach().numpy() for k, v in critic.state_dict().items()}
+        mu, std = _np_actor(x, a_np, layers=2)
+        v = _np_critic(x, c_np, layers=2)
+        with torch.no_grad():
+            d = actor.dist(torch.from_numpy(x).unsqueeze(0))
+            vt = float(critic(torch.from_numpy(x).unsqueeze(0)).item())
+        np.testing.assert_allclose(mu, d.loc[0].numpy(), atol=1e-5)
+        np.testing.assert_allclose(std, d.scale[0].numpy(), atol=1e-5)
+        self.assertAlmostEqual(v, vt, places=5)
+
     def test_train_starts_excludes_validation_dates(self):
         from skier.free import Site
 

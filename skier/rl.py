@@ -306,20 +306,50 @@ class Critic(nn.Module):
         return self.net(x).squeeze(-1)
 
 
-def _worker_init(site, ground, mj_model, starts, env_kwargs):
-    global _env, _starts
-    torch.set_num_threads(1)
-    _env = MuJoCoSkiEnv(site, ground, mj_model, **env_kwargs)
-    _starts = starts
+def _np_mlp_forward(x, weights, layers=2):
+    """Pure-NumPy forward pass matching LayerNorm+Tanh MLP (zero PyTorch in workers)."""
+    h = x
+    for i in range(layers):
+        # Linear: net.{3*i}
+        w = weights[f"net.{3*i}.weight"]
+        b = weights[f"net.{3*i}.bias"]
+        h = h @ w.T + b
+        # LayerNorm: net.{3*i + 1}
+        gw = weights[f"net.{3*i + 1}.weight"]
+        gb = weights[f"net.{3*i + 1}.bias"]
+        mean = h.mean(axis=-1, keepdims=True)
+        var = ((h - mean) ** 2).mean(axis=-1, keepdims=True)
+        h = (h - mean) / np.sqrt(var + 1e-5) * gw + gb
+        h = np.tanh(h)
+    return h
+
+
+def _np_actor(x, weights, layers=2):
+    h = _np_mlp_forward(x, weights, layers=layers)
+    mu = h @ weights["mean.weight"].T + weights["mean.bias"]
+    std = np.exp(np.clip(weights["log_std"], -2.5, 0.5))
+    return mu, std
+
+
+def _np_critic(x, weights, layers=2):
+    h = _np_mlp_forward(x, weights, layers=layers)
+    idx = 3 * layers
+    return float((h @ weights[f"net.{idx}.weight"].T + weights[f"net.{idx}.bias"])[0])
+
+
+def _worker_init():
+    global _env
+    p_phys = Plane(dt=0.002, grip=1.0)
+    mj_model = world(_g_ground, p_phys, body(p_phys))
+    _env = MuJoCoSkiEnv(_g_site, _g_ground, mj_model, **_g_env_kwargs)
 
 
 def _collect_worker(args):
-    actor_state, actor_cfg, critic_state, critic_cfg, steps_target, seed = args
+    actor_np, actor_cfg, critic_np, critic_cfg, steps_target, seed = args
     rng = np.random.default_rng(seed)
-    actor = GaussianActor(**actor_cfg).eval()
-    actor.load_state_dict(actor_state)
-    critic = Critic(**critic_cfg).eval()
-    critic.load_state_dict(critic_state)
+    a_layers = actor_cfg["layers"]
+    c_layers = critic_cfg["layers"]
+    log_2pi = float(np.log(2.0 * np.pi))
 
     obs_buf, act_buf, logp_buf, rew_buf, val_buf, done_buf, next_val_buf = (
         [], [], [], [], [], [], []
@@ -328,20 +358,19 @@ def _collect_worker(args):
 
     collected = 0
     while collected < steps_target:
-        idx = int(rng.integers(0, len(_starts)))
-        _, start = _starts[idx]
+        idx = int(rng.integers(0, len(_g_starts)))
+        _, start = _g_starts[idx]
         obs = _env.reset(start, rng=rng, jitter=True)
         ep_drop = 0.0
         ep_len = 0
         while collected < steps_target:
-            with torch.inference_mode():
-                x = torch.from_numpy(obs).unsqueeze(0)
-                dist = actor.dist(x)
-                noise = torch.from_numpy(rng.standard_normal(2).astype(np.float32))
-                act_t = dist.loc[0] + dist.scale[0] * noise
-                logp = float(dist.log_prob(act_t).sum().item())
-                val = float(critic(x).item())
-                act = act_t.numpy()
+            mu, std = _np_actor(obs, actor_np, layers=a_layers)
+            noise = rng.standard_normal(2).astype(np.float32)
+            act = (mu + std * noise).astype(np.float32)
+            logp = float(
+                -0.5 * np.sum(((act - mu) / std) ** 2 + 2.0 * np.log(std) + log_2pi)
+            )
+            val = _np_critic(obs, critic_np, layers=c_layers)
             next_obs, rew, term, trunc, info = _env.step(act)
             ep_drop += info["drop"]
             ep_len += 1
@@ -357,11 +386,9 @@ def _collect_worker(args):
             if term:
                 next_val_buf.append(0.0)
             elif done:
-                with torch.inference_mode():
-                    nv = float(critic(torch.from_numpy(next_obs).unsqueeze(0)).item())
-                next_val_buf.append(nv)
+                next_val_buf.append(_np_critic(next_obs, critic_np, layers=c_layers))
             else:
-                next_val_buf.append(0.0)  # filled from next step's val during GAE
+                next_val_buf.append(0.0)
 
             collected += 1
             obs = next_obs
@@ -407,9 +434,8 @@ def _collect_worker(args):
 
 
 def _eval_worker_short(args):
-    actor_state, actor_cfg, jobs = args
-    actor = GaussianActor(**actor_cfg).eval()
-    actor.load_state_dict(actor_state)
+    actor_np, actor_cfg, jobs = args
+    a_layers = actor_cfg["layers"]
     results = []
     for key, start in jobs:
         obs = _env.reset(start, jitter=False)
@@ -419,8 +445,7 @@ def _eval_worker_short(args):
         speeds = []
         # 30s = 150 steps at 5 Hz
         for _ in range(150):
-            with torch.inference_mode():
-                act = actor(torch.from_numpy(obs).unsqueeze(0))[0].numpy()
+            act, _ = _np_actor(obs, actor_np, layers=a_layers)
             obs, _, term, trunc, info = _env.step(act)
             steps += 1
             speeds.append(info["speed"])
@@ -465,7 +490,9 @@ def train_ppo(
 ):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    device = "cuda" if torch.cuda.is_available() else "cpu"
+    # Single-threaded CPU in parent + workers avoids OpenMP/CUDA fork deadlocks.
+    torch.set_num_threads(1)
+    device = "cpu"
     torch.manual_seed(seed)
     np.random.seed(seed)
 
@@ -487,16 +514,23 @@ def train_ppo(
         site.g.north - margin,
     )
     starts = train_starts(site)
-    # Include TRAIN-date upper-mountain launches (3x weight so upper terrain is well-represented)
-    # while keeping VALIDATION dates 100% excluded from training.
+    # Include TRAIN-date upper-mountain launches that fall safely inside the terrain grid
+    # (3x weight so upper terrain is well-represented), keeping VALIDATION 100% excluded.
+    west, south, east, north_edge = BOUNDS
     for key, st in descent_launches():
-        if key[:10] in TRAIN:
-            for _ in range(3):
-                starts.append((f"top-{key}", st))
+        x, y = st[1], st[2]
+        if (
+            key[:10] in TRAIN
+            and west + 90 < x < east - 90
+            and south + 90 < y < north_edge - 90
+            and np.isfinite(ground.height(x, y))
+        ):
+            r = int(np.floor(site.g.north - y))
+            c = int(np.floor(x - site.g.west))
+            if site.mask[r, c] < 2:
+                for _ in range(3):
+                    starts.append((f"top-{key}", st))
     print(f"[RL] Loaded {len(starts)} TRAIN-only starts on Cypress (kl={kl_coef}, iters={iterations}, warmup={critic_warmup})", flush=True)
-
-    p_phys = Plane(dt=0.002, grip=1.0)
-    mj_model = world(ground, p_phys, body(p_phys))
 
     env_kwargs = dict(
         max_seconds=max_seconds,
@@ -517,12 +551,16 @@ def train_ppo(
     best_score = -1e9
     best_path = out_dir / "best_actor.pt"
 
+    global _g_site, _g_ground, _g_starts, _g_env_kwargs
+    _g_site, _g_ground, _g_starts, _g_env_kwargs = (
+        site,
+        ground,
+        starts,
+        env_kwargs,
+    )
+
     ctx = mp.get_context("fork")
-    with ctx.Pool(
-        workers,
-        initializer=_worker_init,
-        initargs=(site, ground, mj_model, starts, env_kwargs),
-    ) as pool:
+    with ctx.Pool(workers, initializer=_worker_init) as pool:
         t_start = time.perf_counter()
         for it in range(1, iterations + 1):
             frac = 1.0 - (it - 1) / max(1, iterations)
@@ -530,8 +568,8 @@ def train_ppo(
                 pg["lr"] = lr_actor * (0.15 + 0.85 * frac)
             for pg in opt_critic.param_groups:
                 pg["lr"] = lr_critic * (0.15 + 0.85 * frac)
-            a_state = {k: v.cpu() for k, v in actor.state_dict().items()}
-            c_state = {k: v.cpu() for k, v in critic.state_dict().items()}
+            a_state = {k: v.detach().cpu().numpy().copy() for k, v in actor.state_dict().items()}
+            c_state = {k: v.detach().cpu().numpy().copy() for k, v in critic.state_dict().items()}
             jobs = [
                 (
                     a_state,
@@ -622,7 +660,7 @@ def train_ppo(
 
             if it % eval_every == 0 or it == iterations:
                 meta = dict(bc_meta, rl=True, kl_coef=kl_coef, iter=it, seed=seed)
-                a_cpu = {k: v.cpu() for k, v in actor.state_dict().items()}
+                a_np = {k: v.detach().cpu().numpy().copy() for k, v in actor.state_dict().items()}
                 save_actor(out_dir / f"actor_it{it:03d}.pt", copy.deepcopy(actor).cpu().eval(), meta)
                 # Training-only checkpoint selection score (never select on VALIDATION)
                 if update_actor:
@@ -636,7 +674,7 @@ def train_ppo(
                     r
                     for chunk in pool.map(
                         _eval_worker_short,
-                        [(a_cpu, actor.config(), sp) for sp in splits if sp],
+                        [(a_np, actor.config(), sp) for sp in splits if sp],
                     )
                     for r in chunk
                 ]
