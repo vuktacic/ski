@@ -98,12 +98,16 @@ def main():
         default=50,
         help="Leave room for the 42 m terrain rays around the physics grid",
     )
-    parser.add_argument("--assisted", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--assisted", action="store_true")
+    mode.add_argument("--full", action="store_true")
     args = parser.parse_args()
     output_dir = OUT
     checkpoint = CHECKPOINT
-    if args.assisted:
-        from .assisted import CHECKPOINT as checkpoint
+    if args.assisted or args.full:
+        from .assisted import output_folder
+
+        checkpoint = output_folder(args.full) / "assisted.pt"
 
         output_dir = checkpoint.parent / "descent"
     torch.set_num_threads(1)

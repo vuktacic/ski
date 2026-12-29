@@ -178,35 +178,46 @@ the final pose.
   detected blocked or unknown terrain. The 44 m no-hit reading represents
   an open ray sampled through 42 m.
 
-## Cypress skier with reconstructed training targets
+## Cypress skier with GPS reconstruction
 
 Run from the repository root with the frozen v1 database, Cypress assets and
 the original recent checkpoint, evaluation logs and full-descent manifest.
-The following commands write separate local results under
-`internal-docs/artifacts/forecast/free/assisted/`. They leave the original
-checkpoint and movie alone. Rerunning the commands replaces the assisted results.
+The commands below leave the original checkpoint and movie alone. Two modes
+write separate local results under `internal-docs/artifacts/forecast/free/`:
+
+- **Reconstructed future slots only** (`assisted/`, 1,817 windows): requires
+  both history fixes to be measured and allows inferred fixes at `t+1` and
+  `t+2`.
+- **Full reconstructed dataset** (`--full` → `reconstructed/`, 3,718 windows):
+  uses all quality-eligible four-fix windows from the frozen v1 database,
+  including reconstructed fixes in the two history slots (recovering 0.5 Hz
+  alternating `0101`/`1010` sections).
 
 ```sh
+# Future-slot reconstruction only (1,817 windows)
 .venv/bin/python -m skier.assisted
 .venv/bin/python -m skier.evaluate --assisted
 .venv/bin/python -m skier.score_eval --assisted
 .venv/bin/python -m skier.assisted_descents
 .venv/bin/python -m skier.compare_assisted
+
+# Full reconstructed dataset (3,718 windows)
+.venv/bin/python -m skier.assisted --full
+.venv/bin/python -m skier.evaluate --full
+.venv/bin/python -m skier.score_eval --full
+.venv/bin/python -m skier.assisted_descents --full
+.venv/bin/python -m skier.compare_assisted --full
 ```
 
-Each four-fix window consists of two measured inputs and two future slots.
-The final slot supplies heading and speed labels. The intermediate slot
-establishes continuity. Either future slot may now come from the frozen GPS
-reconstructor. The masks in training.json use 1 for measured and 0 for
-inferred. Inferred history is excluded because interpolation uses later fixes.
-Validation still requires four measured fixes. At runtime the skier sees only
-the initial state, simulated history and terrain.
+The masks in `training.json` use `1` for measured and `0` for inferred.
+Validation always requires four measured fixes (412 windows). At runtime the
+skier sees only the initial state, simulated history and terrain.
 
-The measured and assisted fits use the same architecture, optimizer,
-season weights, 45 epochs and five seeds. Extra windows add minibatches.
-The original seed 2028 supplies both rollout checkpoints regardless of
-validation rank. Other seeds measure variation in supervised prediction.
-The comparison checks exact control weight reproduction on the original
-training setup, matched starts and seeds, checkpoint hashes, and shared
-openings for style. Both policy development days were available to the
-upstream GPS reconstructor. Treat these scores as a development comparison.
+All three arms use the same architecture, optimizer, season weights, 45 epochs
+and five seeds (2028–2032). Extra windows add minibatches. Seed 2028 supplies
+the rollout checkpoint in each arm regardless of validation rank; the other
+seeds measure supervised variance. The comparison checks exact control weight
+reproduction on the original training setup, matched starts and seeds,
+checkpoint hashes, and shared openings for style. Both policy development days
+were available to the upstream GPS reconstructor. Treat these scores as a
+development comparison.

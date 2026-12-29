@@ -55,13 +55,17 @@ def run(job):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--assisted", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--assisted", action="store_true")
+    mode.add_argument("--full", action="store_true")
     args = parser.parse_args()
     global site, model, output_dir
     output_dir = OUT
     checkpoint = CHECKPOINT
-    if args.assisted:
-        from .assisted import CHECKPOINT as checkpoint
+    if args.assisted or args.full:
+        from .assisted import output_folder
+
+        checkpoint = output_folder(args.full) / "assisted.pt"
 
         output_dir = checkpoint.parent / "evaluation"
     torch.set_num_threads(1)

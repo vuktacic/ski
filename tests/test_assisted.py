@@ -46,10 +46,33 @@ class AssistedTraining(unittest.TestCase):
                     int(mask.startswith("11") if assisted else mask == "1111"),
                 )
 
+    def test_full_includes_alternating_gps_and_reconstructed_states(self):
+        self.add("1010")
+        self.add("0101")
+        self.add("1111", min(VALIDATION))
+        self.db.execute(
+            "UPDATE assessed SET speed_mps=16, bearing_deg=102 WHERE observed=0"
+        )
+        counts = Counter()
+
+        class Site:
+            def features(self, pos, current, previous):
+                return np.r_[current, previous]
+
+        with patch("skier.free.connect", side_effect=lambda _: nullcontext(self.db)):
+            x, y, speed = examples(Site(), TRAIN, full=True, counts=counts)
+            validation = examples(Site(), VALIDATION)
+        self.assertEqual(counts, {"0101": 1, "1010": 1})
+        self.assertEqual(len(validation[0]), 1)
+        torch.testing.assert_close(x[:, :2].norm(dim=1), torch.tensor([11., 16.]))
+        self.assertEqual(y.tolist(), [7, 5])
+        self.assertEqual(speed.tolist(), [0.25, 1.0])
+
     def test_quality_rejection_breaks_a_window(self):
         self.add("1101")
         self.db.execute("UPDATE assessed SET eligible=0 WHERE seq=2")
         self.assertFalse(list(training_windows(self.db, "1101", True)))
+        self.assertFalse(list(training_windows(self.db, "1101", True, full=True)))
 
     def test_reconstruction_changes_targets_only(self):
         self.add("1111")

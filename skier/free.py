@@ -83,14 +83,14 @@ class Site:
         return Terrain(z[::-1], x - 500, y + 500)
 
 
-def training_windows(db, run_id, assisted):
-    """Both history fixes must be measured. Only future slots may be inferred."""
-    for w in quality_windows(db, run_id, 4, assisted=assisted):
-        if w[0]["observed"] and w[1]["observed"]:
+def training_windows(db, run_id, assisted, *, full=False):
+    """Full reconstruction also admits estimates in the two history slots."""
+    for w in quality_windows(db, run_id, 4, assisted=assisted or full):
+        if full or (w[0]["observed"] and w[1]["observed"]):
             yield w
 
 
-def examples(site, dates=None, include_dates=False, *, assisted=False, counts=None):
+def examples(site, dates=None, include_dates=False, *, assisted=False, full=False, counts=None):
     from pyproj import Transformer
 
     from terrain import ORIGIN
@@ -103,7 +103,7 @@ def examples(site, dates=None, include_dates=False, *, assisted=False, counts=No
         ):
             if r["day"] >= "2025" if dates is None else r["day"] not in dates:
                 continue
-            for w in training_windows(db, r["run_id"], assisted):
+            for w in training_windows(db, r["run_id"], assisted, full=full):
                 now = w[1]
                 lon, lat = now["lon"], now["lat"]
                 xy = np.array(proj.transform(lon, lat))

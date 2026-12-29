@@ -1,5 +1,6 @@
 """Compare measured and assisted training on matching trials and surviving openings."""
 
+import argparse
 import json
 from hashlib import sha256
 from statistics import mean
@@ -7,7 +8,7 @@ from statistics import mean
 import numpy as np
 import torch
 
-from .assisted import CHECKPOINT, OUT
+from .assisted import output_folder
 from .free import ROOT
 from .score_eval import profile, sample
 
@@ -29,20 +30,25 @@ def changes(before, after, field):
 
 
 def main():
-    training = load(OUT / "training.json")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--full", action="store_true")
+    args = parser.parse_args()
+    root = output_folder(args.full)
+    checkpoint = root / "assisted.pt"
+    training = load(root / "training.json")
     fits = training["fits"]
     # Torch archive bytes can differ when the filename changes.
     def weights(path):
         return torch.load(path, weights_only=True, map_location="cpu")
 
     torch.testing.assert_close(
-        weights(OUT / "measured.pt"), weights(ROOT / "recent/recent.pt"), rtol=0, atol=0
+        weights(root / "measured.pt"), weights(ROOT / "recent/recent.pt"), rtol=0, atol=0
     )
-    dirs = [ROOT, OUT]
+    dirs = [ROOT, root]
     manifests = [load(d / "evaluation/manifest.json") for d in dirs]
     long = [load(d / "descent/manifest.json") for d in dirs]
     for short, full, path in zip(
-        manifests, long, [ROOT / "recent/recent.pt", CHECKPOINT]
+        manifests, long, [ROOT / "recent/recent.pt", checkpoint]
     ):
         digest = sha256(path.read_bytes()).hexdigest()
         if short["checkpoint"] != digest or full["checkpoint"] != digest:
@@ -85,7 +91,7 @@ def main():
         "assisted": profile(assisted),
     }
     text = json.dumps(result, indent=2, allow_nan=False)
-    (OUT / "comparison.json").write_text(text)
+    (root / "comparison.json").write_text(text)
     print(text)
 
 

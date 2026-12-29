@@ -82,13 +82,15 @@ def summarize(rows):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--assisted", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--assisted", action="store_true")
+    mode.add_argument("--full", action="store_true")
     args = parser.parse_args()
     folder = OUT
-    if args.assisted:
-        from .assisted import OUT as assisted_root
+    if args.assisted or args.full:
+        from .assisted import output_folder
 
-        folder = assisted_root / "evaluation"
+        folder = output_folder(args.full) / "evaluation"
     data = json.loads((folder / "manifest.json").read_text())
     records = {}
     measured = []

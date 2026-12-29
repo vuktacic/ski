@@ -1,19 +1,25 @@
 """Replay the original full-descent launch manifest with the assisted skier."""
 
+import argparse
 import json
 import subprocess
 import sys
 from hashlib import sha256
 
-from .assisted import CHECKPOINT, OUT
+from .assisted import output_folder
 from .free import ROOT
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--full", action="store_true")
+    args = parser.parse_args()
+    root = output_folder(args.full)
+    checkpoint = root / "assisted.pt"
     source = ROOT / "descent/manifest.json"
-    folder = OUT / "descent"
+    folder = root / "descent"
     report = {
-        "checkpoint": sha256(CHECKPOINT.read_bytes()).hexdigest(),
+        "checkpoint": sha256(checkpoint.read_bytes()).hexdigest(),
         "source_manifest": sha256(source.read_bytes()).hexdigest(),
         "groups": {},
     }
@@ -24,7 +30,7 @@ def main():
                 sys.executable,
                 "-m",
                 "skier.descent",
-                "--assisted",
+                "--full" if args.full else "--assisted",
                 "--margin",
                 str(group["margin"]),
                 *trials,
