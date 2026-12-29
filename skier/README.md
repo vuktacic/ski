@@ -257,3 +257,40 @@ RL training spawns episodes strictly from the five Cypress `TRAIN` dates
 untouched). Final checkpoints are evaluated both **pure-NN** (`use_guard=False`,
 zero `screen()` and zero `Planner` overrides) and with an optional 4 m safety
 guard. See `internal-docs/research/rl-skier.md` for full multi-seed tables.
+
+### Cinematic film and flyover
+
+This renderer films the v2 policy descents. It runs in the project environment and
+does not need Blender. The film above keeps its own renderer. Git tag `film-v1` marks
+the code before this one was added.
+
+```sh
+python -m skier.policy_trace ppo_v2_kl001_s2028 guarded_4m 2024-03-17-10-2037
+ride=internal-docs/artifacts/forecast/free/overnight/rl/ppo_v2_kl001_s2028/film/2024-03-17-10-2037-guarded_4m
+python -m terrain.cinema "$ride" descent --still 12 47    # check a few moments first
+python -m terrain.cinema "$ride" flyover
+python -m terrain.cinema "$ride" descent
+```
+
+The trace command re-simulates the descent and stops if its arrival time, duration,
+distance, drop or guard count differ from the policy's `report.json`. Use `--draft`
+for a half-size preview, `--span 70 74` for a few seconds and `--clean` to leave out
+the painted telemetry.
+
+Each frame averages 12 complete images taken at different moments, lens positions and
+points on the sun's disc. That produces the motion blur, depth of field and soft
+shadows. Haze is marched along every view ray and lit through the shadow maps. Light
+comes from the computed sun position at 08:30 on March 17, 2024. Evening sun does not
+reach this slope: the mountain blocks it.
+
+| On the snow | Meaning |
+| --- | --- |
+| Solid trail | Simulated speed, on the same 6 to 16 m/s blue-to-red scale as the first film |
+| Green dashes | Where the current steering leads over the next 2.1 s at constant speed |
+| Orange dashes | The same, while the clearance guard is steering |
+| Fan of thin lines | The seven distance readings the policy receives, refreshed every 2 s |
+| Violet arc | Current turn radius |
+
+The path, heading, lean and speed are simulated. Ground, tree positions and tree
+heights are surveyed, with the ground eased over about a metre. Limb positions,
+clothing, pole plants, snow texture, haze, brightness and camera shake are illustrative.

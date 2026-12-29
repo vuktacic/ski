@@ -113,7 +113,7 @@ def sunlight(light, center, width):
     return np.vstack((np.c_[m, -m @ center], [0, 0, 0, 1]))
 
 
-def markings(data):
+def markings(data, planned=(1, 1, 1), clear=None):
     f = data["poses"]
     v = f[:, 4:6]
     speed = np.linalg.norm(v, axis=1)
@@ -206,8 +206,13 @@ def markings(data):
             line(f[sl, 1:3], 0.37, trail[sl])
         k = i // 12
         pred = np.vstack([f[k * 12, 1:3], predictions[k]])
+        if clear is not None:  # hide the stretch already skied since this projection was made
+            heading = np.array([np.cos(yaw[i]), np.sin(yaw[i])])
+            pred = pred[(pred - origin) @ heading > clear]
+            if len(pred) < 3:
+                return np.vstack(strokes)
         dash(pred, 0.36, navy, 0.95)
-        dash(pred, 0.20, (1, 0.38, 0.1) if k in overrides else (1, 1, 1), 1)
+        dash(pred, 0.20, (1, 0.38, 0.1) if k in overrides else planned, 1)
         return np.vstack(strokes)
 
     return draw
