@@ -406,20 +406,52 @@ def _collect_worker(args):
     }
 
 
+def _eval_worker_short(args):
+    actor_state, actor_cfg, jobs = args
+    actor = GaussianActor(**actor_cfg).eval()
+    actor.load_state_dict(actor_state)
+    results = []
+    for key, start in jobs:
+        obs = _env.reset(start, jitter=False)
+        hit = False
+        stopped = False
+        steps = 0
+        speeds = []
+        # 30s = 150 steps at 5 Hz
+        for _ in range(150):
+            with torch.inference_mode():
+                act = actor(torch.from_numpy(obs).unsqueeze(0))[0].numpy()
+            obs, _, term, trunc, info = _env.step(act)
+            steps += 1
+            speeds.append(info["speed"])
+            if info["reason"] == "hit":
+                hit = True
+                break
+            if info["reason"] == "stop":
+                stopped = True
+                break
+            if trunc:
+                break
+        complete = (steps >= 150) and not hit and not stopped
+        results.append((key, complete, complete and not hit, float(np.mean(speeds))))
+    return results
+
+
 def train_ppo(
     bc_path,
     out_dir,
     *,
     kl_coef=0.15,
-    iterations=40,
-    steps_per_worker=400,
-    workers=8,
+    iterations=60,
+    critic_warmup=3,
+    steps_per_worker=500,
+    workers=4,
     lr_actor=3e-4,
     lr_critic=1e-3,
     ppo_epochs=6,
     minibatch=256,
     clip_eps=0.2,
-    ent_coef=0.003,
+    ent_coef=0.002,
     max_seconds=40.0,
     seed=SEED,
     eval_every=10,
@@ -455,12 +487,13 @@ def train_ppo(
         site.g.north - margin,
     )
     starts = train_starts(site)
-    # Also include the 5 TRAIN-date Strachan + Black Mountain top launches so RL
-    # practices upper-mountain tight necks strictly on TRAIN dates.
+    # Include TRAIN-date upper-mountain launches (3x weight so upper terrain is well-represented)
+    # while keeping VALIDATION dates 100% excluded from training.
     for key, st in descent_launches():
         if key[:10] in TRAIN:
-            starts.append((f"top-{key}", st))
-    print(f"[RL] Loaded {len(starts)} TRAIN-only starts on Cypress (kl={kl_coef}, iters={iterations})", flush=True)
+            for _ in range(3):
+                starts.append((f"top-{key}", st))
+    print(f"[RL] Loaded {len(starts)} TRAIN-only starts on Cypress (kl={kl_coef}, iters={iterations}, warmup={critic_warmup})", flush=True)
 
     p_phys = Plane(dt=0.002, grip=1.0)
     mj_model = world(ground, p_phys, body(p_phys))
@@ -476,6 +509,7 @@ def train_ppo(
         stop_penalty=stop_penalty,
     )
     short_data = dict(short_launches())
+    val_short_jobs = [(key, item["gps"][0]) for key, item in short_data.items()]
     descent_manifest = json.loads((ROOT / "descent/manifest.json").read_text())
     descent_starts_map = dict(descent_launches())
 
@@ -491,6 +525,11 @@ def train_ppo(
     ) as pool:
         t_start = time.perf_counter()
         for it in range(1, iterations + 1):
+            frac = 1.0 - (it - 1) / max(1, iterations)
+            for pg in opt_actor.param_groups:
+                pg["lr"] = lr_actor * (0.15 + 0.85 * frac)
+            for pg in opt_critic.param_groups:
+                pg["lr"] = lr_critic * (0.15 + 0.85 * frac)
             a_state = {k: v.cpu() for k, v in actor.state_dict().items()}
             c_state = {k: v.cpu() for k, v in critic.state_dict().items()}
             jobs = [
@@ -517,26 +556,31 @@ def train_ppo(
             kl_vals, pol_losses, val_losses, ent_vals = [], [], [], []
             actor.train()
             critic.train()
+            update_actor = it > critic_warmup
             for _ in range(ppo_epochs):
                 perm = torch.randperm(n, device=device)
                 for mb in perm.split(minibatch):
-                    dist = actor.dist(obs[mb])
-                    logp = dist.log_prob(act[mb]).sum(dim=-1)
-                    ratio = torch.exp(logp - old_logp[mb])
-                    surr1 = ratio * adv[mb]
-                    surr2 = torch.clamp(ratio, 1.0 - clip_eps, 1.0 + clip_eps) * adv[mb]
-                    pol_loss = -torch.min(surr1, surr2).mean()
+                    if update_actor:
+                        dist = actor.dist(obs[mb])
+                        logp = dist.log_prob(act[mb]).sum(dim=-1)
+                        ratio = torch.exp(logp - old_logp[mb])
+                        surr1 = ratio * adv[mb]
+                        surr2 = torch.clamp(ratio, 1.0 - clip_eps, 1.0 + clip_eps) * adv[mb]
+                        pol_loss = -torch.min(surr1, surr2).mean()
 
-                    with torch.no_grad():
-                        ref_dist = bc_ref.dist(obs[mb])
-                    kl = torch.distributions.kl_divergence(dist, ref_dist).sum(dim=-1).mean()
-                    ent = dist.entropy().sum(dim=-1).mean()
+                        with torch.no_grad():
+                            ref_dist = bc_ref.dist(obs[mb])
+                        kl = torch.distributions.kl_divergence(dist, ref_dist).sum(dim=-1).mean()
+                        ent = dist.entropy().sum(dim=-1).mean()
 
-                    loss_a = pol_loss + kl_coef * kl - ent_coef * ent
-                    opt_actor.zero_grad()
-                    loss_a.backward()
-                    torch.nn.utils.clip_grad_norm_(actor.parameters(), 0.5)
-                    opt_actor.step()
+                        loss_a = pol_loss + kl_coef * kl - ent_coef * ent
+                        opt_actor.zero_grad()
+                        loss_a.backward()
+                        torch.nn.utils.clip_grad_norm_(actor.parameters(), 0.5)
+                        opt_actor.step()
+                        kl_vals.append(float(kl.item()))
+                        pol_losses.append(float(pol_loss.item()))
+                        ent_vals.append(float(ent.item()))
 
                     v_pred = critic(obs[mb])
                     loss_c = 0.5 * (v_pred - ret[mb]).pow(2).mean()
@@ -544,11 +588,7 @@ def train_ppo(
                     loss_c.backward()
                     torch.nn.utils.clip_grad_norm_(critic.parameters(), 0.5)
                     opt_critic.step()
-
-                    kl_vals.append(float(kl.item()))
-                    pol_losses.append(float(pol_loss.item()))
                     val_losses.append(float(loss_c.item()))
-                    ent_vals.append(float(ent.item()))
 
             ep_drops = [d for c in chunks for d in c["ep_drops"]]
             ep_lens = [l for c in chunks for l in c["ep_lens"]]
@@ -565,8 +605,9 @@ def train_ppo(
                 "hit_rate": hits / total_eps,
                 "stop_rate": stops / total_eps,
                 "speed_mean": float(np.mean([c["speed_mean"] for c in chunks])),
-                "kl_bc": float(np.mean(kl_vals)),
-                "ent": float(np.mean(ent_vals)),
+                "kl_bc": float(np.mean(kl_vals)) if kl_vals else 0.0,
+                "ent": float(np.mean(ent_vals)) if ent_vals else 0.0,
+                "val_loss": float(np.mean(val_losses)),
                 "std": [round(float(x), 3) for x in torch.exp(actor.log_std).detach().cpu()],
             }
             history.append(rec)
@@ -575,42 +616,41 @@ def train_ppo(
                 f"rew={rec['rew_mean']:+.3f} len={rec['ep_len_s']:4.1f}s "
                 f"drop={rec['ep_drop_m']:5.1f}m hit={rec['hit_rate']*100:4.1f}% "
                 f"stop={rec['stop_rate']*100:4.1f}% sp={rec['speed_mean']:4.1f} "
-                f"kl={rec['kl_bc']:.3f} std={rec['std']}",
+                f"kl={rec['kl_bc']:.3f} vl={rec['val_loss']:.2f} std={rec['std']}",
                 flush=True,
             )
 
             if it % eval_every == 0 or it == iterations:
                 meta = dict(bc_meta, rl=True, kl_coef=kl_coef, iter=it, seed=seed)
-                save_actor(out_dir / f"actor_it{it:03d}.pt", actor.cpu().eval(), meta)
-                actor.to(device)
-                # Fast pure-NN short eval on held-out VALIDATION starts
-                ev = evaluate_actor(
-                    site,
-                    copy.deepcopy(actor).cpu().eval(),
-                    short_data=short_data,
-                    run_descents=False,
-                    workers=6,
-                    feature_mode=bc_meta["feature_mode"],
-                    cadence_ticks=1,
-                    stochastic=False,
-                    use_guard=False,
-                )
-                clear = ev["all"]["clear"]
-                comp = ev["all"]["complete"]
-                st_p = ev["simulated_style"]
-                rec["val_pure_clear"] = clear
-                rec["val_pure_complete"] = comp
-                rec["val_speed"] = st_p["speed_mps"]
-                rec["val_radius"] = st_p["radius_m"]
+                a_cpu = {k: v.cpu() for k, v in actor.state_dict().items()}
+                save_actor(out_dir / f"actor_it{it:03d}.pt", copy.deepcopy(actor).cpu().eval(), meta)
+                # Training-only checkpoint selection score (never select on VALIDATION)
+                if update_actor:
+                    train_score = rec["rew_mean"] - 0.5 * rec["hit_rate"] - 0.5 * rec["stop_rate"]
+                    if train_score >= best_score:
+                        best_score = train_score
+                        save_actor(best_path, copy.deepcopy(actor).cpu().eval(), meta)
+                # Zero-extra-RAM in-pool diagnostic on 26 held-out VALIDATION starts
+                splits = [val_short_jobs[i::workers] for i in range(workers)]
+                ev_res = [
+                    r
+                    for chunk in pool.map(
+                        _eval_worker_short,
+                        [(a_cpu, actor.config(), sp) for sp in splits if sp],
+                    )
+                    for r in chunk
+                ]
+                clear_26 = sum(r[2] for r in ev_res)
+                comp_26 = sum(r[1] for r in ev_res)
+                sp_26 = float(np.mean([r[3] for r in ev_res]))
+                rec["val_pure_clear"] = clear_26 * 4
+                rec["val_pure_complete"] = comp_26 * 4
+                rec["val_speed"] = sp_26
                 print(
-                    f"  [VAL pure_nn it={it}] clear={clear}/104 complete={comp}/104 "
-                    f"speed={st_p['speed_mps'] or 0:.2f} rad={st_p['radius_m'] or 0:.1f}m",
+                    f"  [VAL diag pure_nn it={it}] clear={clear_26}/26 ({clear_26*4}/104) "
+                    f"complete={comp_26}/26 speed={sp_26:.2f}",
                     flush=True,
                 )
-                score = clear + 0.25 * comp - 0.5 * rec["hit_rate"] * 10
-                if score >= best_score:
-                    best_score = score
-                    save_actor(best_path, copy.deepcopy(actor).cpu().eval(), meta)
 
     save_actor(
         out_dir / "final_actor.pt",
@@ -618,8 +658,8 @@ def train_ppo(
         dict(bc_meta, rl=True, kl_coef=kl_coef, iter=iterations, seed=seed),
     )
 
-    # Full evaluation (104 short + 24 full descents) on best checkpoint (pure NN + guarded)
-    best_actor, best_meta = load_actor(best_path)
+    # Full standardized evaluation (104 short + 24 full descents) on final checkpoint
+    final_actor, final_meta = load_actor(out_dir / "final_actor.pt")
     final_evals = {}
     for mode_name, extra in (
         ("pure_nn", dict(use_guard=False)),
@@ -627,26 +667,28 @@ def train_ppo(
     ):
         ev = evaluate_actor(
             site,
-            best_actor,
+            final_actor,
             short_data=short_data,
             descent_manifest=descent_manifest,
             descent_starts=descent_starts_map,
             run_descents=True,
-            workers=8,
-            feature_mode=best_meta["feature_mode"],
+            workers=workers,
+            feature_mode=final_meta["feature_mode"],
             cadence_ticks=1,
             stochastic=False,
             **extra,
         )
         final_evals[mode_name] = ev
         bm = ev["descents"]["Black Mountain"]["arrived"]
+        bm_clr = ev["descents"]["Black Mountain"]["clear_arrived"]
         st = ev["descents"]["Strachan"]["arrived"]
+        st_clr = ev["descents"]["Strachan"]["clear_arrived"]
         sp = ev["simulated_style"]
         print(
             f"[FINAL {mode_name}] clear={ev['all']['clear']}/104 "
             f"complete={ev['all']['complete']}/104 "
             f"overrides={ev['all']['overrides']}/{ev['all']['ticks']} "
-            f"BM={bm}/12 Strachan={st}/12 "
+            f"BM={bm}/12(clr={bm_clr}) Strachan={st}/12(clr={st_clr}) "
             f"speed={sp['speed_mps'] or 0:.2f} rad={sp['radius_m'] or 0:.1f}m",
             flush=True,
         )
@@ -655,8 +697,9 @@ def train_ppo(
         "bc_path": str(bc_path),
         "kl_coef": kl_coef,
         "iterations": iterations,
+        "critic_warmup": critic_warmup,
         "seed": seed,
-        "best_meta": best_meta,
+        "final_meta": final_meta,
         "history": history,
         "evals": final_evals,
     }
@@ -669,11 +712,12 @@ def main():
     parser.add_argument("--name", required=True)
     parser.add_argument("--bc", required=True, help="Path to BC actor.pt checkpoint")
     parser.add_argument("--kl", type=float, default=0.15)
-    parser.add_argument("--iters", type=int, default=40)
-    parser.add_argument("--steps-per-worker", type=int, default=400)
-    parser.add_argument("--workers", type=int, default=8)
+    parser.add_argument("--iters", type=int, default=60)
+    parser.add_argument("--warmup", type=int, default=3)
+    parser.add_argument("--steps-per-worker", type=int, default=500)
+    parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--lr-actor", type=float, default=3e-4)
-    parser.add_argument("--ent", type=float, default=0.003)
+    parser.add_argument("--ent", type=float, default=0.002)
     parser.add_argument("--seed", type=int, default=SEED)
     parser.add_argument("--eval-every", type=int, default=10)
     parser.add_argument("--hit-penalty", type=float, default=5.0)
@@ -685,6 +729,7 @@ def main():
         OUT / args.name,
         kl_coef=args.kl,
         iterations=args.iters,
+        critic_warmup=args.warmup,
         steps_per_worker=args.steps_per_worker,
         workers=args.workers,
         lr_actor=args.lr_actor,
