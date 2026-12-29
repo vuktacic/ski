@@ -75,7 +75,7 @@ def run(job):
         "flag_frames": flags,
         "launch": key,
     }
-    (OUT / f"{name}.json").write_text(json.dumps(data, allow_nan=False))
+    (output_dir / f"{name}.json").write_text(json.dumps(data, allow_nan=False))
     return (
         name,
         metrics["arrived"],
@@ -88,7 +88,7 @@ def run(job):
 
 
 def main():
-    global model, site, ground
+    global model, site, ground, output_dir
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("launches", nargs="+", metavar="YYYY-MM-DD-RUN-SEED")
     parser.add_argument(
@@ -98,11 +98,18 @@ def main():
         default=50,
         help="Leave room for the 42 m terrain rays around the physics grid",
     )
+    parser.add_argument("--assisted", action="store_true")
     args = parser.parse_args()
+    output_dir = OUT
+    checkpoint = CHECKPOINT
+    if args.assisted:
+        from .assisted import CHECKPOINT as checkpoint
+
+        output_dir = checkpoint.parent / "descent"
     torch.set_num_threads(1)
     model = network().eval()
-    model.load_state_dict(torch.load(CHECKPOINT, map_location="cpu", weights_only=True))
-    OUT.mkdir(exist_ok=True)
+    model.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True))
+    output_dir.mkdir(exist_ok=True)
     site = Site()
     m = args.margin
     ground = Terrain(site.g.z[m:-m, m:-m], site.g.west + m, site.g.north - m)

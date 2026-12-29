@@ -1,5 +1,6 @@
 """Frozen Cypress evaluation. Run with python -m skier.evaluate."""
 
+import argparse
 import json
 import multiprocessing as mp
 from hashlib import sha256
@@ -47,28 +48,37 @@ def run(job):
     key, start, seed = job
     result = trial(site, model, start, seed, keep_stops=True, **OPTIONS["combined"])
     name = f"{key}-{seed}"
-    (OUT / f"{name}.json").write_text(json.dumps(result, allow_nan=False))
+    (output_dir / f"{name}.json").write_text(json.dumps(result, allow_nan=False))
     m = result["metrics"]
     return name, m["seconds"], m["flags"], m["interventions"]
 
 
 def main():
-    global site, model
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--assisted", action="store_true")
+    args = parser.parse_args()
+    global site, model, output_dir
+    output_dir = OUT
+    checkpoint = CHECKPOINT
+    if args.assisted:
+        from .assisted import CHECKPOINT as checkpoint
+
+        output_dir = checkpoint.parent / "evaluation"
     torch.set_num_threads(1)
     model = network().eval()
-    model.load_state_dict(torch.load(CHECKPOINT, map_location="cpu", weights_only=True))
+    model.load_state_dict(torch.load(checkpoint, map_location="cpu", weights_only=True))
     site = Site()
     data = dict(launches())
     for item in data.values():
         site.patch(item["gps"][0][1:3])
-    OUT.mkdir(parents=True, exist_ok=True)
+    output_dir.mkdir(parents=True, exist_ok=True)
     manifest = {
         "starts": data,
         "options": OPTIONS["combined"],
         "seeds": list(SEEDS),
-        "checkpoint": sha256(CHECKPOINT.read_bytes()).hexdigest(),
+        "checkpoint": sha256(checkpoint.read_bytes()).hexdigest(),
     }
-    (OUT / "manifest.json").write_text(json.dumps(manifest, indent=2))
+    (output_dir / "manifest.json").write_text(json.dumps(manifest, indent=2))
     jobs = [(key, item["gps"][0], seed) for key, item in data.items() for seed in SEEDS]
     print(len(jobs), flush=True)
     # Share the immutable terrain and CPU weights on Linux.

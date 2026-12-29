@@ -1,5 +1,6 @@
 """Score the full manifest, including early stops, without rerunning physics."""
 
+import argparse
 import json
 from collections import Counter
 from statistics import median
@@ -80,7 +81,15 @@ def summarize(rows):
 
 
 def main():
-    data = json.loads((OUT / "manifest.json").read_text())
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--assisted", action="store_true")
+    args = parser.parse_args()
+    folder = OUT
+    if args.assisted:
+        from .assisted import OUT as assisted_root
+
+        folder = assisted_root / "evaluation"
+    data = json.loads((folder / "manifest.json").read_text())
     records = {}
     measured = []
     simulated = []
@@ -91,7 +100,7 @@ def main():
         clear = 0
         for seed in data["seeds"]:
             name = f"{key}-{seed}"
-            run = json.loads((OUT / f"{name}.json").read_text())
+            run = json.loads((folder / f"{name}.json").read_text())
             r = outcome(run)
             records[name] = dict(r, development=item["development"])
             clear += r["clear"]
@@ -110,7 +119,7 @@ def main():
         "simulated": profile(simulated),
     }
     print(json.dumps(report, indent=2))
-    (OUT / "scores.json").write_text(
+    (folder / "scores.json").write_text(
         json.dumps(dict(report, runs=records), indent=2, allow_nan=False)
     )
 
