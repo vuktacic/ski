@@ -221,3 +221,39 @@ reproduction on the original training setup, matched starts and seeds,
 checkpoint hashes, and shared openings for style. Both policy development days
 were available to the upstream GPS reconstructor. Treat these scores as a
 development comparison.
+
+## Attribution ablations, v2 continuous BC, and MuJoCo KL-PPO
+
+To isolate how much of the v1 skier came from the neural network versus the
+scripted `screen()` heuristic and `Planner` override, run the matched
+attribution controls across the 104 short starts and 24 full descents:
+
+```sh
+.venv/bin/python -m skier.ablation terrain_only bc3718_no_screen bc3718_pure_nn
+```
+
+The v2 pipeline (`skier/policy_v2.py`) replaces the 11-feature, 0.5 Hz binned
+policy (and removes `screen()` and `turn_scale=0.65`) with a 35-feature
+skier-centric perception vector (kinematics, local slope/clearance, and 7 rays
+with obstacle distance, elevation drop, corridor clearance, and on-trail
+fraction), exact left-right mirror symmetry augmentation, and a continuous 5 Hz
+Gaussian actor outputting `[yaw_rate, target_speed]`.
+
+```sh
+# Track 1: Controlled BC ablation sweep (7 configs, 5 seeds each)
+.venv/bin/python -m skier.bc_sweep
+
+# Track 2: KL-regularized PPO directly in 500 Hz MuJoCo (TRAIN dates only)
+.venv/bin/python -m skier.rl \
+  --name ppo_v2_kl001_s2028 \
+  --bc internal-docs/artifacts/forecast/free/overnight/bc/bc_v2_h1/actor.pt \
+  --kl 0.01 --sym 0.15 --clear-margin 7.0 --clear-coef 0.05 \
+  --hit-penalty 12.0 --stop-penalty 6.0 --max-seconds 45.0 \
+  --iters 160 --warmup 5 --steps-per-worker 500 --workers 5 --seed 2028
+```
+
+RL training spawns episodes strictly from the five Cypress `TRAIN` dates
+(keeping the two `VALIDATION` dates and all 104 short evaluation starts
+untouched). Final checkpoints are evaluated both **pure-NN** (`use_guard=False`,
+zero `screen()` and zero `Planner` overrides) and with an optional 4 m safety
+guard. See `internal-docs/research/rl-skier.md` for full multi-seed tables.
