@@ -37,6 +37,8 @@ from .policy_v2 import (
     YAW_SCALE,
     GaussianActor,
     features_v2,
+    mirror_actions,
+    mirror_obs,
 )
 from .recent import TRAIN
 from .skis import RADIUS, angles, body, clip
@@ -94,6 +96,7 @@ class MuJoCoSkiEnv:
         max_k=0.14,
         progress_coef=0.35,
         clear_coef=0.12,
+        clear_margin=4.0,
         trail_coef=0.04,
         speed_coef=0.08,
         smooth_coef=0.03,
@@ -111,6 +114,7 @@ class MuJoCoSkiEnv:
         self.max_k = max_k
         self.progress_coef = progress_coef
         self.clear_coef = clear_coef
+        self.clear_margin = clear_margin
         self.trail_coef = trail_coef
         self.speed_coef = speed_coef
         self.smooth_coef = smooth_coef
@@ -256,7 +260,7 @@ class MuJoCoSkiEnv:
 
         drop = z_before - z
         r_prog = self.progress_coef * float(np.clip(drop, -1.0, 2.5))
-        r_clear = -self.clear_coef * max(0.0, 4.0 - min_clear_step) ** 2
+        r_clear = -self.clear_coef * max(0.0, self.clear_margin - min_clear_step) ** 2
         r_trail = self.trail_coef if on_trail else -self.trail_coef
         r_speed = -self.speed_coef * (
             max(0.0, h - 16.5) ** 2 + max(0.0, 6.5 - h) ** 2
@@ -466,27 +470,29 @@ def train_ppo(
     bc_path,
     out_dir,
     *,
-    kl_coef=0.15,
-    iterations=60,
-    critic_warmup=3,
+    kl_coef=0.04,
+    sym_coef=0.15,
+    iterations=100,
+    critic_warmup=5,
     steps_per_worker=500,
-    workers=4,
+    workers=5,
     lr_actor=3e-4,
     lr_critic=1e-3,
     ppo_epochs=6,
     minibatch=256,
     clip_eps=0.2,
     ent_coef=0.002,
-    max_seconds=40.0,
+    max_seconds=45.0,
     seed=SEED,
-    eval_every=10,
+    eval_every=20,
     progress_coef=0.35,
-    clear_coef=0.12,
+    clear_coef=0.05,
+    clear_margin=7.0,
     trail_coef=0.04,
     speed_coef=0.08,
     smooth_coef=0.03,
-    hit_penalty=5.0,
-    stop_penalty=4.0,
+    hit_penalty=12.0,
+    stop_penalty=6.0,
 ):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -536,6 +542,7 @@ def train_ppo(
         max_seconds=max_seconds,
         progress_coef=progress_coef,
         clear_coef=clear_coef,
+        clear_margin=clear_margin,
         trail_coef=trail_coef,
         speed_coef=speed_coef,
         smooth_coef=smooth_coef,
@@ -610,8 +617,13 @@ def train_ppo(
                             ref_dist = bc_ref.dist(obs[mb])
                         kl = torch.distributions.kl_divergence(dist, ref_dist).sum(dim=-1).mean()
                         ent = dist.entropy().sum(dim=-1).mean()
+                        sym_loss = (
+                            (actor(mirror_obs(obs[mb])) - mirror_actions(dist.loc)).pow(2).mean()
+                            if sym_coef > 0
+                            else torch.zeros((), device=device)
+                        )
 
-                        loss_a = pol_loss + kl_coef * kl - ent_coef * ent
+                        loss_a = pol_loss + kl_coef * kl + sym_coef * sym_loss - ent_coef * ent
                         opt_actor.zero_grad()
                         loss_a.backward()
                         torch.nn.utils.clip_grad_norm_(actor.parameters(), 0.5)
@@ -749,34 +761,40 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--name", required=True)
     parser.add_argument("--bc", required=True, help="Path to BC actor.pt checkpoint")
-    parser.add_argument("--kl", type=float, default=0.15)
-    parser.add_argument("--iters", type=int, default=60)
-    parser.add_argument("--warmup", type=int, default=3)
+    parser.add_argument("--kl", type=float, default=0.04)
+    parser.add_argument("--sym", type=float, default=0.15)
+    parser.add_argument("--iters", type=int, default=100)
+    parser.add_argument("--warmup", type=int, default=5)
     parser.add_argument("--steps-per-worker", type=int, default=500)
-    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--workers", type=int, default=5)
     parser.add_argument("--lr-actor", type=float, default=3e-4)
     parser.add_argument("--ent", type=float, default=0.002)
+    parser.add_argument("--max-seconds", type=float, default=45.0)
     parser.add_argument("--seed", type=int, default=SEED)
-    parser.add_argument("--eval-every", type=int, default=10)
-    parser.add_argument("--hit-penalty", type=float, default=5.0)
-    parser.add_argument("--stop-penalty", type=float, default=4.0)
-    parser.add_argument("--clear-coef", type=float, default=0.12)
+    parser.add_argument("--eval-every", type=int, default=20)
+    parser.add_argument("--hit-penalty", type=float, default=12.0)
+    parser.add_argument("--stop-penalty", type=float, default=6.0)
+    parser.add_argument("--clear-coef", type=float, default=0.05)
+    parser.add_argument("--clear-margin", type=float, default=7.0)
     args = parser.parse_args()
     train_ppo(
         Path(args.bc),
         OUT / args.name,
         kl_coef=args.kl,
+        sym_coef=args.sym,
         iterations=args.iters,
         critic_warmup=args.warmup,
         steps_per_worker=args.steps_per_worker,
         workers=args.workers,
         lr_actor=args.lr_actor,
         ent_coef=args.ent,
+        max_seconds=args.max_seconds,
         seed=args.seed,
         eval_every=args.eval_every,
         hit_penalty=args.hit_penalty,
         stop_penalty=args.stop_penalty,
         clear_coef=args.clear_coef,
+        clear_margin=args.clear_margin,
     )
 
 
