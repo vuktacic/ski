@@ -1,10 +1,10 @@
 # GPS path reconstruction · mirror equivariance, Student-t heavy tails, and ensembles
 
-[Training code](../../../experiments/student_t/train.py) · [Phase 2](../../../experiments/student_t/phase2.py) · [Locked test evaluator](../../../experiments/student_t/holdout.py) · [Validation summary](../../artifacts/reconstruction/student_t/summary.json) · [Locked 3-day test](../../artifacts/reconstruction/student_t/test.json)
+[Training code](../../../experiments/student_t/train.py) · [Phase 2](../../../experiments/student_t/phase2.py) · [Locked test evaluator](../../../experiments/student_t/holdout.py) · Validation summary (`internal-docs/artifacts/reconstruction/student_t/summary.json`) · Locked 3-day test (`internal-docs/artifacts/reconstruction/student_t/test.json`)
 
 ## Motivation
 
-The v1 probabilistic GPS reconstructor (`A3x128_full_2028`) left three concrete, well-defined weaknesses documented in [gps.md](../../portfolio/gps.md):
+The v1 probabilistic GPS reconstructor (`A3x128_full_2028`) left three concrete, well-defined weaknesses documented in gps.md:
 
 1. **Undercalibrated tails:** Nominal 95% 4D joint regions contained only **87.0%** of validation points (**87.5%** on held-out test) because Slopes GPS residuals have heavier tails than a multivariate Gaussian.
 2. **Broken physical symmetry & raw features:** Ski turns in local `(forward, left)` coordinates are strictly reflection-symmetric across the forward axis, yet v1 trained without mirror augmentation or equivariant inference, and forced a bare ReLU MLP to approximate `atan2` turning rates from Cartesian velocity vectors.

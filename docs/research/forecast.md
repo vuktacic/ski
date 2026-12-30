@@ -1,6 +1,6 @@
 # First trajectory baselines
 
-[Chart](../artifacts/forecast/review.html) · [Median, mean and 90th percentile](../artifacts/forecast/baseline.csv)
+Chart (`internal-docs/artifacts/forecast/review.html`) · Median, mean and 90th percentile (`internal-docs/artifacts/forecast/baseline.csv`)
 
 Goal C is broadly similar routes with natural turn and speed variation. Begin with deterministic trajectory prediction. No imitation model trained yet.
 
@@ -12,11 +12,11 @@ Proposed first target is relative displacement at 1–4 s. Check all horizons, i
 
 ## First supervised example
 
-[Reveal the label](../artifacts/forecast/example.html). Cypress training day 2024-01-09, run 7, assessed sequence 152. Selected a visible left bend for illustration. Speed 10.931911 m/s is the single input. Use the measured heading of 262.3° only to rotate WGS84 displacements into forward and left axes at the decision point. Measured offsets after one and two seconds are (11.0633, 1.6466) and (22.0649, 5.5461) metres. Only the second pair is the target. Straight extrapolation predicts (21.8638, 0), missing by 5.5497 m. This illustrates one label, not average performance. No training yet.
+Reveal the label (`internal-docs/artifacts/forecast/example.html`). Cypress training day 2024-01-09, run 7, assessed sequence 152. Selected a visible left bend for illustration. Speed 10.931911 m/s is the single input. Use the measured heading of 262.3° only to rotate WGS84 displacements into forward and left axes at the decision point. Measured offsets after one and two seconds are (11.0633, 1.6466) and (22.0649, 5.5461) metres. Only the second pair is the target. Straight extrapolation predicts (21.8638, 0), missing by 5.5497 m. This illustrates one label, not average performance. No training yet.
 
 ## Speed only · MSE versus MAE
 
-[Learning curves](../artifacts/forecast/speed/review.html) · [History](../artifacts/forecast/speed/history.csv) · [Validation predictions](../artifacts/forecast/speed/validation.csv)
+Learning curves (`internal-docs/artifacts/forecast/speed/review.html`) · History (`internal-docs/artifacts/forecast/speed/history.csv`) · Validation predictions (`internal-docs/artifacts/forecast/speed/validation.csv`)
 
 Run `python -m skier.speed_only`. Both models saw 6,431 measured training windows and were evaluated on 2,272 validation windows. Same measured starts as above. Input is unscaled current speed. Output is forward and left displacement after two seconds. Fixed nominal 2 s straight prediction uses twice speed. Target timestamps range from 1.997 to 2.003 s. No test data, reconstruction or terrain features.
 
@@ -34,7 +34,7 @@ The training bend above started at (−3.93, 2.43) m for both networks. MSE ende
 
 ## Temporal modelling · four seconds of velocity history
 
-[Comparison](../artifacts/forecast/history/review.html) · [Scores](../artifacts/forecast/history/scores.csv) · [Predictions](../artifacts/forecast/history/validation.csv) · [Failed initialization](../artifacts/forecast/history_zero/scores.csv)
+Comparison (`internal-docs/artifacts/forecast/history/review.html`) · Scores (`internal-docs/artifacts/forecast/history/scores.csv`) · Predictions (`internal-docs/artifacts/forecast/history/validation.csv`) · Failed initialization (`internal-docs/artifacts/forecast/history_zero/scores.csv`)
 
 Used five measured forward/left pairs (−4 through 0 seconds) in current heading coordinates. Positive lateral velocity points left. Oldest first. Current lateral velocity is zero. Required all five observations and the same ten measured future points within 0.1 s of the nominal times. The network sees only past and present velocities. The label is still the two-second position.
 
@@ -53,7 +53,7 @@ March 14 validation examples closest to 12 m/s with at least 4 m of lateral disp
 
 ## Four future positions · loss weighting
 
-[Explore the paths](../artifacts/forecast/trajectory/review.html) · [Scores](../artifacts/forecast/trajectory/scores.csv) · [Predictions](../artifacts/forecast/trajectory/paths.csv)
+Explore the paths (`internal-docs/artifacts/forecast/trajectory/review.html`) · Scores (`internal-docs/artifacts/forecast/trajectory/scores.csv`) · Predictions (`internal-docs/artifacts/forecast/trajectory/paths.csv`)
 
 Ran `python -m skier.trajectory` on the RTX 4050. Same 5,254 training and 1,904 validation starts as the history experiment. Each input is five measured velocity pairs. Four future positions are offsets from the current location using its heading. The 160-parameter 10→8→8 ReLU network predicts all four simultaneously. Both fits use identical initial weights, seed 2028, Adam at 0.01, 100 epochs and matching batches of 256. A repeat with the same seed reproduced the score file.
 
@@ -69,7 +69,7 @@ Early had lower mean and median errors across horizons, but higher 90th percenti
 
 ## Closed loop · introductory project demo
 
-[Video](../artifacts/forecast/loop/skier.mp4) · [Simulation and forecasts](../artifacts/forecast/loop/runs.json)
+Video (`internal-docs/artifacts/forecast/loop/skier.mp4`) · Simulation and forecasts (`internal-docs/artifacts/forecast/loop/runs.json`)
 
 Reused Whistler validation examples from March 14 2026, run 5 sequence 112 and run 4 sequence 861. Used early.pt, a 12° open synthetic slope aligned with launch heading, the 70 kg coupled skier, 500 Hz physics and 20 Hz video frames. Each trial uses 50 controller actions over ten seconds plus a final forecast for display. At 5 Hz steer toward the two-second forecast using pure pursuit and brake relative to its implied average speed. No subsequent GPS enters the skier. The seed history is resampled between its five measured velocities. At t=4 s the entire window comes from simulation. The separate recorded reference refreshes forecasts once per second.
 
@@ -77,7 +77,7 @@ Both forecast paths agree at launch. Both trials stay moving. Run 4 initially tu
 
 ## Follow-up experiments A, B and C
 
-[Interactive comparison](../artifacts/forecast/improve/review.html) · [A](../artifacts/forecast/loop/diagnostic.json) · [B](../artifacts/forecast/improve/capacity.csv) · [C](../artifacts/forecast/improve/terrain.csv)
+Interactive comparison (`internal-docs/artifacts/forecast/improve/review.html`) · A (`internal-docs/artifacts/forecast/loop/diagnostic.json`) · B (`internal-docs/artifacts/forecast/improve/capacity.csv`) · C (`internal-docs/artifacts/forecast/improve/terrain.csv`)
 
 A is diagnostic only. The same controller aims at the recorded position two seconds ahead relative to the simulated skier. Interpolate between nominal 1 Hz observations, replan at 5 Hz and stop after 8 s so all targets stay within the recorded ten seconds. Average the eight one-second position misses per run. Providing the future reduces tracking error from 17.36 to 2.13 m on Run 4 and 34.73 to 2.85 m on Run 5. This privileged target corrects accumulated drift. These two paths are feasible to follow approximately. No future GPS enters learned inputs or autonomous control.
 

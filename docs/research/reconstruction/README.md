@@ -2,7 +2,7 @@
 
 [Home](../../README.md) · [Research](../README.md) · [Delivery audit](../../project/audit.md)
 
-For current results read [probabilistic reconstruction](probability.md) and [calibration](../../artifacts/reconstruction/probability/reliability.html). No archive-wide dataset has been assembled.
+For current results read [probabilistic reconstruction](probability.md) and calibration (`internal-docs/artifacts/reconstruction/probability/reliability.html`). No archive-wide dataset has been assembled.
 
 | Study | What it addressed |
 | --- | --- |
@@ -16,4 +16,4 @@ For current results read [probabilistic reconstruction](probability.md) and [cal
 | [Probability lesson](gaussian.md) | Covariance and Cholesky factors |
 | [Gaussian models](probability.md) | Selection, uncertainty and reversal recovery |
 
-Earlier entries include proposals and intermediate conclusions. Use the [decision log](../../project/decisions.md) for current choices.
+Earlier entries include proposals and intermediate conclusions. Use the decision log for current choices.

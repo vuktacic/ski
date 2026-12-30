@@ -2,7 +2,7 @@
 
 [Follow-up with reconstructed training targets](assisted-skier.md) · The film below uses the original measured-only checkpoint.
 
-[30-second video](../artifacts/forecast/free/cypress.mp4) · [Decision log](../artifacts/forecast/free/2025-01-11-7.json) · [Sensitivity](../artifacts/forecast/free/sensitivity.json)
+30-second video (`internal-docs/artifacts/forecast/free/cypress.mp4`) · Decision log (`internal-docs/artifacts/forecast/free/2025-01-11-7.json`) · Sensitivity (`internal-docs/artifacts/forecast/free/sensitivity.json`)
 
 The earlier trajectory demo was a feedback exercise. It failed to sustain convincing linked turns. This experiment asks whether a hybrid policy can ski independently for 30 seconds on mapped terrain.
 
@@ -45,7 +45,7 @@ On the three starts completed by both policies, compare the first 20 s as 15 fou
 
 ## Controller refinement
 
-[Recovered descent](../artifacts/forecast/free/refine/recovered/cypress.mp4) · [Run metrics](../artifacts/forecast/free/refine/scores.json) · [Matched motion](../artifacts/forecast/free/refine/style.json)
+Recovered descent (`internal-docs/artifacts/forecast/free/refine/recovered/cypress.mp4`) · Run metrics (`internal-docs/artifacts/forecast/free/refine/scores.json`) · Matched motion (`internal-docs/artifacts/forecast/free/refine/style.json`)
 
 On the four completed recent-weighted baseline runs, override ticks accounted for 10–41% of absolute heading movement while active for 4–23% of time. This is an association. The controller engages in difficult terrain and MuJoCo can carry steering response across ticks.
 
@@ -62,7 +62,7 @@ Both changes recovered January 11 run 8 with three alternating heading swings, 9
 
 ## Phase 1 closeout · frozen evaluation
 
-[Video and interactive results](../artifacts/forecast/free/evaluation/review.html) · [Full video](../artifacts/forecast/free/evaluation/cypress-pair.mp4) · [Scores](../artifacts/forecast/free/evaluation/scores.json) · [Manifest](../artifacts/forecast/free/evaluation/manifest.json)
+Video and interactive results (`internal-docs/artifacts/forecast/free/evaluation/review.html`) · Full video (`internal-docs/artifacts/forecast/free/evaluation/cypress-pair.mp4`) · Scores (`internal-docs/artifacts/forecast/free/evaluation/scores.json`) · Manifest (`internal-docs/artifacts/forecast/free/evaluation/manifest.json`)
 
 Run the two commands in skier/README.md under Frozen evaluation. No training or controller tuning. The recent checkpoint and combined controller received just the initial fix plus their simulated state and terrain. We took 13-fix windows with no shared intervals across eight runs on January 11 and 18, 2025. Dates were held out of fitting but used for development. Longer simulated paths can overlap. Seeds 2029–2032 repeat each start. These are correlated trials.
 
@@ -92,7 +92,7 @@ The video pairs Jan 11 run 8 fix 136 with seed 2030 on the left and 2029 on the 
 
 ## Continuous autonomous descent · Black Mountain
 
-[Film](../artifacts/forecast/free/descent/2024-03-17-10-2037/Black-Mountain-60fps.mp4) · [Launches, seeds and scores](../artifacts/forecast/free/descent/manifest.json) · [Selected trajectory](../artifacts/forecast/free/descent/2024-03-17-10-2037.json)
+Film (`internal-docs/artifacts/forecast/free/descent/2024-03-17-10-2037/Black-Mountain-60fps.mp4`) · Launches, seeds and scores (`internal-docs/artifacts/forecast/free/descent/manifest.json`) · Selected trajectory (`internal-docs/artifacts/forecast/free/descent/2024-03-17-10-2037.json`)
 
 The user requested testing the autonomous skier from top to bottom and choosing an interesting run for the detailed Blender scene. No retraining. No GPS playback. No restarts. Each trial starts at the first eligible moving fix from a run. The model and clearance controller never receive the base location or a route. The full site replaces the 1 km patch and the time limit increases to 360 s. Evaluate after simulation. A finish requires entering a 125 m radius around the local main base centre (−340, −430) at or below 925 m.
 

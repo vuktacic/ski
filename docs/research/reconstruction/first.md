@@ -6,7 +6,7 @@ Combined validation loss 1.1536 baseline vs 0.6785 direct. Lower on each validat
 
 ## Validation replay
 
-Run `.venv/bin/python -m experiments.first.replay` to rebuild [the replay](../../artifacts/reconstruction/first/replay.html). Longest consecutive eligible sequence per validation day, selecting alternate windows to simulate one retained GPS fix every two seconds. 121 hidden points across three clips. Coordinates are local and chained from retained displacements and bearings. Each view rotates the track to fit. Lines simply join samples. Baseline uses cubic position and blended velocity. The April 19 example at +13 and +15 s was chosen to show contrasting errors.
+Run `.venv/bin/python -m experiments.first.replay` to rebuild the replay (`internal-docs/artifacts/reconstruction/first/replay.html`). Longest consecutive eligible sequence per validation day, selecting alternate windows to simulate one retained GPS fix every two seconds. 121 hidden points across three clips. Coordinates are local and chained from retained displacements and bearings. Each view rotates the track to fit. Lines simply join samples. Baseline uses cubic position and blended velocity. The April 19 example at +13 and +15 s was chosen to show contrasting errors.
 
 Across all 4,046 overlapping validation examples the network was closer on 46.5% of positions and 71.6% of velocity vectors. Grouping by absolute wrapped endpoint heading change (<10°, 10–30°, ≥30°) gives 1,919 / 1,599 / 528 windows and 65.8% / 75.5% / 81.1% velocity wins. This exploratory breakdown is not a measure of ski technique. Check whether blending velocity vectors cuts across the arc during large heading changes.
 

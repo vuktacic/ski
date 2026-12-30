@@ -1,6 +1,6 @@
 # Cypress autonomous skier · from attribution control to v2 BC and MuJoCo KL-PPO
 
-[Attribution script](../../skier/ablation.py) · [v2 Policy & perception](../../skier/policy_v2.py) · [BC sweep](../../skier/bc_sweep.py) · [MuJoCo KL-PPO](../../skier/rl.py) · [Overnight lab log](overnight-log.md)
+[Attribution script](../../skier/ablation.py) · [v2 Policy & perception](../../skier/policy_v2.py) · [BC sweep](../../skier/bc_sweep.py) · [MuJoCo KL-PPO](../../skier/rl.py)
 
 ## 1 · Two discoveries that reframed the problem
 

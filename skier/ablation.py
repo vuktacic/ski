@@ -7,7 +7,6 @@ screening heuristic, and the 2.1 s clearance override controller.
 import argparse
 import json
 import multiprocessing as mp
-from pathlib import Path
 
 import numpy as np
 import torch
@@ -15,7 +14,7 @@ import torch
 from terrain.surface import Terrain
 
 from .corridors import lookup
-from .descent import BASE, DURATION, arrival_time, launches as descent_launches
+from .descent import DURATION, arrival_time, launches as descent_launches
 from .evaluate import SEEDS, launches as short_launches
 from .free import ANGLES, ROOT, Policy, Site, angle, network, turns, wrap
 from .refine import OPTIONS

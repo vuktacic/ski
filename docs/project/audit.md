@@ -1,6 +1,6 @@
 # Pre-build audit · 2026-12-26
 
-Historical snapshot before inference. [Current delivery](dataset.md). Read-only source inventory. [Slopes run manifest](../artifacts/audit/slopes-inventory.csv) counts GPS.csv rows inside Slopes Run actions, using the original split and time bounds. A gap is an adjacent step over 1.2 s, including stationary time. Duplicate times count adjacent equal timestamps. Counts say nothing about positional accuracy.
+Historical snapshot before inference. [Current delivery](dataset.md). Read-only source inventory. Slopes run manifest (`internal-docs/artifacts/audit/slopes-inventory.csv`) counts GPS.csv rows inside Slopes Run actions, using the original split and time bounds. A gap is an adjacent step over 1.2 s, including stationary time. Duplicate times count adjacent equal timestamps. Counts say nothing about positional accuracy.
 
 | Split | Days | Sessions | Runs | GPS fixes | Equal times | Gaps | Existing estimates | Runs with estimates |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|

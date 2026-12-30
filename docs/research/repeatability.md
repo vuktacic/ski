@@ -1,6 +1,6 @@
 # Personal repeatability on recorded snow
 
-[Interactive comparison](../artifacts/repeatability/review.html) · [Matched sections](../artifacts/repeatability/sections.csv) · [Summary](../artifacts/repeatability/summary.csv)
+Interactive comparison (`internal-docs/artifacts/repeatability/review.html`) · Matched sections (`internal-docs/artifacts/repeatability/sections.csv`) · Summary (`internal-docs/artifacts/repeatability/summary.csv`)
 
 Run `python -m signals.repeatability`. This is descriptive analysis of all 20 historical Slopes days, including the former test dates. No training, simulations, reconstructed fixes or phone data. The separate phone session cannot give a second day from the same sensor setup.
 
@@ -14,7 +14,7 @@ Tightening to 10 m and 30° retained 1,283 anchors. Widening to 20 m and 60° re
 
 ## Turn shape, rhythm, left versus right and winter changes
 
-[Interactive profile](../artifacts/repeatability/style.html) · [Arc data](../artifacts/repeatability/measured_arcs.csv) · [Season pairs](../artifacts/repeatability/season_pairs.csv) · [Summary and timing correlations](../artifacts/repeatability/style.json)
+Interactive profile (`internal-docs/artifacts/repeatability/style.html`) · Arc data (`internal-docs/artifacts/repeatability/measured_arcs.csv`) · Season pairs (`internal-docs/artifacts/repeatability/season_pairs.csv`) · Summary and timing correlations (`internal-docs/artifacts/repeatability/style.json`)
 
 Run `python -m signals.style`. Use all 20 historical Slopes days, measured fixes only. The descriptive profile pools arcs, so days with many uninterrupted observations count more. A candidate here has at least two consecutive roughly one-second changes in the same direction and a reversal at both ends. The main analysis uses a 20° minimum heading change. Check 10° and 30° to show sensitivity. Gaps and the two-step rule can hide short turns. GPS cannot verify an edge switch.
 

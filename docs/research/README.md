@@ -1,12 +1,24 @@
 # Research notes
 
-[Home](../README.md) · [Roadmap](../checklist.md) · [Open decisions](../project/decisions.md)
+[Docs home](../README.md) · [Repository README](../../README.md)
 
-1. [Signals and the first turn baseline](turn-baseline.md) covers phone orientation, filtering, timing, signed curvature and integrated heading change.
-2. [GPS reconstruction](reconstruction/README.md) follows the experiments from interpolation to uncertainty estimates.
-3. [Turn metrics](turns.md) explains the six-run prototype and the limited Slopes comparison.
-4. [Terrain](terrain.md) records sources for Whistler, Cypress and Sun Peaks. [Cypress environment](cypress-environment.md) records the finished 3D build.
+## Data quality & signals
 
-These are records of individual experiments. The roadmap tracks what has actually shipped.
+- [Source quality audit](source-quality.md) — Processed vs. raw Slopes GPS discrepancies and non-destructive `Quality v1` masking.
+- [Turn baseline](turn-baseline.md) — Phone orientation, filtering, signed curvature, and timing baselines.
+- [Turn metrics](turns.md) & [Archive turn review](archive-turns.md) — Candidate turn arcs across the enriched archive.
+- [Repeatability](repeatability.md) — Left vs. right turn symmetry and run-to-run variability.
 
-[Processed vs raw GPS](source-quality.md) · matched source audit and reconstruction exposure.
+## GPS reconstruction
+
+- [Reconstruction index](reconstruction/README.md) — Full chronological sequence from mathematical baselines to probabilistic ensembles.
+- [Matched mixed-sampling ablations](reconstruction/mixed-ablation.md) — 5-seed re-verification of context length (`k = 0, 1, 2`) and direct vs. residual targets under representative mixed sampling.
+- [Heavy-tailed Student-t & Deep Ensemble](reconstruction/student-t.md) — Mirror equivariance, 4D multivariate Student-t NLL, calibration, and locked 3-day test results.
+
+## Terrain, physics & autonomous skiing
+
+- [DEM source survey](terrain.md) & [Cypress 3D environment](cypress-environment.md) — Multi-survey airborne LiDAR merge and validation.
+- [Ski physics](physics.md) — Grip/drag quantile checks, 500 Hz MuJoCo point-mass vs. coupled-ski stages, and corridor benchmarks.
+- [Trajectory forecasting](forecast.md) & [Free skiing (v1)](free.md) — Open-loop vs. closed-loop divergence and the initial terrain-conditioned hybrid policy.
+- [GPS-assisted skier retraining](assisted-skier.md) — Measured-only (`1,530`) vs. full reconstructed (`3,718`) training arms.
+- [Causal attribution, v2 BC, and KL-PPO](rl-skier.md) — Zeroed-network ablation, 35-feature 5 Hz continuous BC, and 3-seed KL-PPO in MuJoCo.

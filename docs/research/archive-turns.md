@@ -1,6 +1,6 @@
 # Quality v1 · archive turn review
 
-[Interactive review](../artifacts/turns/v1/review.html) · [Per-run summary](../artifacts/turns/v1/runs.csv) · [Arc metrics](../artifacts/turns/v1/arcs.csv) · [Frozen manifest](../artifacts/dataset/v1/manifest.json) · [Quality examples](../artifacts/dataset/v1/examples.html) · [Coverage](../artifacts/dataset/v1/coverage.csv)
+Interactive review (`internal-docs/artifacts/turns/v1/review.html`) · Per-run summary (`internal-docs/artifacts/turns/v1/runs.csv`) · Arc metrics (`internal-docs/artifacts/turns/v1/arcs.csv`) · Frozen manifest (`internal-docs/artifacts/dataset/v1/manifest.json`) · Quality examples (`internal-docs/artifacts/dataset/v1/examples.html`) · Coverage (`internal-docs/artifacts/dataset/v1/coverage.csv`)
 
 Use python -m signals.archive to regenerate from the frozen SQLite copy. Its digest must match the manifest. No model application is required. The original archive remains separate.
 
@@ -23,7 +23,7 @@ Sun Peaks 2024-03-08 run 1 retained 6 of 59 fixes. Cypress 2024-12-23 run 5 reta
 
 ## Matched review · 26 December 2026
 
-[Five cases](../artifacts/turns/v1/cases.html) · [Per-mask results](../artifacts/turns/v1/midpoints.json). From root run `.venv/bin/python -m signals.review_cases` then `PYTHONPATH=. .venv/bin/python internal-docs/research/render_cases.py` for this frozen snapshot.
+Five cases (`internal-docs/artifacts/turns/v1/cases.html`) · Per-mask results (`internal-docs/artifacts/turns/v1/midpoints.json`). From root run `.venv/bin/python -m signals.review_cases` then `PYTHONPATH=. .venv/bin/python docs/research/render_cases.py` for this frozen snapshot.
 
 In overlapping measured five-fix Slopes validation windows passing quality v1, remove the middle observation. Send only the four retained fixes to the deployed network. Score the direction entered at the missing slot with the same step rules as the detector. Conditional on a returned prediction, 3,510 windows gave 682 correct-direction reversals, 296 lost, 24 flipped, 186 added and 2,322 unchanged non-reversals. Of recorded reversals where both neighboring heading changes were at least 5°, 328/356 retained direction. Otherwise 354/646 did. The split is descriptive, with no changes to the detector. Quality filtering used complete recordings before masking. Validation days were previously used for model selection. This is a GPS consistency check on isolated two-second gaps, not independent physical validation.
 

@@ -9,7 +9,6 @@ guarded control.
 import argparse
 import json
 import multiprocessing as mp
-from pathlib import Path
 from statistics import mean
 
 import numpy as np
@@ -23,8 +22,6 @@ from .descent import DURATION, arrival_time, launches as descent_launches
 from .evaluate import SEEDS, launches as short_launches
 from .free import ROOT, SEED, Site, turns
 from .policy_v2 import (
-    OBS_DIM_V1,
-    OBS_DIM_V2,
     SPEED_SCALE,
     YAW_SCALE,
     ContinuousPolicy,

@@ -1,34 +1,20 @@
-# Ski project
+# Documentation
 
-**[GPS-assisted skier retraining and evaluation](research/assisted-skier.md)**
+Technical notes, experiment logs, and dataset contracts for the ski GPS reconstruction and autonomous virtual skier project.
 
-**[Portfolio technical inventory](portfolio/README.md)** · [GPS evidence](portfolio/gps.md) · [Narrative options](portfolio/narratives.md) · [Browser assets](portfolio/browser.md)
+## Highlights
 
-**[Phase review](project/review.md)** · **[Master roadmap](checklist.md)** · **[Source inventory](project/audit.md)** · **[Decisions](project/decisions.md)** · **[Learning plan](project/learning.md)**
+- **[GPS reconstruction overview](research/reconstruction/README.md)** — Interpolation baselines, empirical mixed masking, matched mixed-sampling ablations ([mixed-ablation.md](research/reconstruction/mixed-ablation.md)), 48-fit deterministic grid, 216-fit full-covariance Gaussian sweep, and the Student-t 5-seed ensemble ([student-t.md](research/reconstruction/student-t.md)).
+- **[Cypress Mountain 1 m LiDAR environment](research/cypress-environment.md)** — Multi-survey datum alignment, canopy extraction, and terrain validation ([source survey](research/terrain.md)).
+- **[MuJoCo ski physics & early forecasts](research/physics.md)** — Point-mass vs. coupled-ski dynamics, corridor trials, and open-loop vs. closed-loop drift ([forecast.md](research/forecast.md), [free.md](research/free.md)).
+- **[GPS-assisted skier retraining](research/assisted-skier.md)** — Paired comparison of measured-only vs. reconstructed training windows.
+- **[Causal attribution, v2 continuous BC, and MuJoCo KL-PPO](research/rl-skier.md)** — Zeroed-weight control, 35-feature continuous BC sweep, and 3-seed KL-regularized PPO results.
 
-**[Review all 262 runs](../internal-docs/artifacts/dataset/review.html)** · [Dataset and quality checks](project/dataset.md)
+## Directory layout
 
-The enriched GPS archive is built and verified. Quality v1 is frozen. [Review all runs with the quality mask](../internal-docs/artifacts/turns/v1/review.html) · [Results and limits](research/archive-turns.md).
+- **[project/](project/dataset.md)** — [Source data audit](project/audit.md) and [SQLite archive contract](project/dataset.md).
+- **[research/](research/README.md)** — Full index of signal, turn, reconstruction, terrain, physics, and RL notes.
+- **[../skier/README.md](../skier/README.md)** — Command reference for physics, training, evaluation, and rendering.
+- **[../terrain/ATTRIBUTION.md](../terrain/ATTRIBUTION.md)** — Public LiDAR and OpenStreetMap source notices and licenses.
 
-**Introductory ML project** — [Roadmap](checklist.md) · [Cypress video](../internal-docs/artifacts/forecast/free/cypress.mp4) · [Autonomy checks](research/free.md) · [Results](research/forecast.md)
-
-## Open a result
-
-| Question | Notes | Interactive result |
-| --- | --- | --- |
-| What did the detector call a turn? | [Turn metrics](research/turns.md) | [Six phone runs](../internal-docs/artifacts/turns/review.html) |
-| How does curvature relate to the path? | [Signal baseline](research/turn-baseline.md) | [Run 2](../internal-docs/artifacts/signals/curvature.html) |
-| Which models did we compare? | [Reconstruction studies](research/reconstruction/README.md) | [Deterministic grid](../internal-docs/artifacts/reconstruction/grid/report.html) |
-| Can we flag unreliable estimates? | [Probabilistic results](research/reconstruction/probability.md) | [Calibration](../internal-docs/artifacts/reconstruction/probability/reliability.html) |
-| What terrain is available? | [DEM source survey](research/terrain.md) | [Cypress simulation](../internal-docs/artifacts/physics/skis/review.html) |
-| How well can we predict a path? | [Measured baselines](research/forecast.md) | [Forecast errors](../internal-docs/artifacts/forecast/review.html) |
-
-## Where things belong
-
-- **project/** holds the audit, decisions and learning goals. Update the [roadmap](checklist.md) when a deliverable changes status.
-- **research/** holds method notes and findings. Start with the [research index](research/README.md).
-- **portfolio/** holds the portfolio audit, narrative options and compact JSON exports.
-- **../internal-docs/artifacts/** holds gitignored local inputs, checkpoints, renders and generated files.
-- **archive/** holds [historical notes and snapshots](archive/README.md). Current commands live in the [repository guide](../README.md).
-
-[Processed vs raw GPS investigation](research/source-quality.md) · [Interactive comparison](../internal-docs/artifacts/dataset/source-audit/review.html)
+*(Generated HTML reports, checkpoints, databases, and video renders are gitignored locally under `internal-docs/artifacts/`.)*

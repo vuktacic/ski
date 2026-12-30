@@ -28,7 +28,7 @@ Run `python baseline.py`, `python -m unittest tests.test_baseline` and `python -
 
 ## Threshold and spacing sweep
 
-User proposed testing ranges. Reproduce with `python -m signals.sweep`. [Interactive results](../artifacts/signals/sweep.html) vary one setting at a time. joint.json contains [threshold, spacing, predictions, matches, references] ranked by F1. Same six exploratory runs and labels. At spacing 1 s, raising magnitude from 1 to 2 m/s³ changes matches from 258 to 154, extras from 349 to 149, precision 42.5% to 50.8%, recall 83.0% to 49.5%. Shifted mean matches drop from 248.69 to 131.24.
+User proposed testing ranges. Reproduce with `python -m signals.sweep`. Interactive results (`internal-docs/artifacts/signals/sweep.html`) vary one setting at a time. joint.json contains [threshold, spacing, predictions, matches, references] ranked by F1. Same six exploratory runs and labels. At spacing 1 s, raising magnitude from 1 to 2 m/s³ changes matches from 258 to 154, extras from 349 to 149, precision 42.5% to 50.8%, recall 83.0% to 49.5%. Shifted mean matches drop from 248.69 to 131.24.
 
 The 11 × 11 grid from 0.5 to 3 in steps of 0.25 gave best in-sample F1 56.36% at 0.5 m/s³ and 1.25 s versus baseline 56.21%. Its 246 matches fall below the 250.62 shifted average. Retain v1. No held-out improvement demonstrated. Next inspect extra peaks, then test a sustained-change rule or alternation separately. Compare direction and timing jointly as a diagnostic.
 
@@ -61,7 +61,7 @@ The skier tentatively counts left → five-second straight traverse → left as 
 
 ## Run 2 signed curvature
 
-Run `python -m signals.curvature` for the [linked path and curvature chart](../artifacts/signals/curvature.html). Measured phone GPS only. Local east/north path comes from positions. Colour and bars use wrapped compass bearing differences, positive left, divided by average endpoint speed times actual elapsed time. Radius is an interval estimate in horizontal projection. The plotted seconds are rounded. The continuous moving excerpt covers 30–182 s. No smoothing or reconstruction.
+Run `python -m signals.curvature` for the linked path and curvature chart (`internal-docs/artifacts/signals/curvature.html`). Measured phone GPS only. Local east/north path comes from positions. Colour and bars use wrapped compass bearing differences, positive left, divided by average endpoint speed times actual elapsed time. Radius is an interval estimate in horizontal projection. The plotted seconds are rounded. The continuous moving excerpt covers 30–182 s. No smoothing or reconstruction.
 
 60–72 s shows twelve leftward increments, 185.65° total over 133.53 m. The earlier 72–92 s clip shows seven internal sign changes matching the previously marked bearing extrema. This reuses the same GPS signal. At 104–106 s the phone records a 3.13° rightward change during a longer leftward sweep. Endpoint bearing accuracy estimates are 7.4° and 5.3°. This makes the reversal ambiguous. Compare cumulative swing and persistence before treating sign changes as individual turns.
 

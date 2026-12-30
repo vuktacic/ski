@@ -1,8 +1,8 @@
 # Turn review
 
-[Archive review and coverage](archive-turns.md) · [Open all runs](../artifacts/turns/v1/review.html)
+[Archive review and coverage](archive-turns.md) · Open all runs (`internal-docs/artifacts/turns/v1/review.html`)
 
-[Interactive phone review](../artifacts/turns/review.html) · [Phone arcs](../artifacts/turns/phone_arcs.csv) · [Phone summary](../artifacts/turns/phone_summary.csv) · [Validation comparison](../artifacts/turns/validation_arcs.csv)
+Interactive phone review (`internal-docs/artifacts/turns/review.html`) · Phone arcs (`internal-docs/artifacts/turns/phone_arcs.csv`) · Phone summary (`internal-docs/artifacts/turns/phone_summary.csv`) · Validation comparison (`internal-docs/artifacts/turns/validation_arcs.csv`)
 
 Run python -m signals.turns --slopes. Uses only original phone measurements for the interactive review. Slopes comparison uses validation only. Run indices for Slopes follow masking.tracks, starting at zero. Phone runs start at 1. CSV point indices start at zero in the indicated stream. Slopes time is relative to the first fix.
 

@@ -1,6 +1,6 @@
 # Mixed-sampling methodology audit · context size & direct vs. residual
 
-[Experiment script](../../../experiments/mixed/ablation.py) · [Saved JSON summary](../../../internal-docs/artifacts/reconstruction/mixed_ablation/summary.json)
+[Experiment script](../../../experiments/mixed/ablation.py) · Saved JSON summary (`internal-docs/artifacts/reconstruction/mixed_ablation/summary.json`)
 
 ## Audit of the gap
 

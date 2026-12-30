@@ -9,7 +9,6 @@ import statistics
 import time
 
 import torch
-from scipy.stats import f as f_dist
 from torch import nn
 
 from ..grid.train import NAMES, evaluate, save
@@ -23,7 +22,6 @@ from .train import (
     mirror_cov,
     mirror_x,
     mirror_y,
-    polar_baseline,
     student_t_nll,
 )
 

@@ -1,6 +1,6 @@
 # Slopes source comparison
 
-[Interactive review](../artifacts/dataset/source-audit/review.html) · [Matched step outliers](../artifacts/dataset/source-audit/outliers.csv) · [Run inventory](../artifacts/dataset/source-audit/runs.csv) · [All statistics](../artifacts/dataset/source-audit/summary.json)
+Interactive review (`internal-docs/artifacts/dataset/source-audit/review.html`) · Matched step outliers (`internal-docs/artifacts/dataset/source-audit/outliers.csv`) · Run inventory (`internal-docs/artifacts/dataset/source-audit/runs.csv`) · All statistics (`internal-docs/artifacts/dataset/source-audit/summary.json`)
 
 Run `python -m dataset.source_audit` from the repository root. The tool reads both original GPS streams and the database in read-only mode. It never runs inference. Results describe agreement between position and velocity, not physical ground truth.
 

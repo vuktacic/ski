@@ -22,7 +22,7 @@ A+ 3 × 64 ranked first on seed 2026. Across five seeds B+ 2 × 128 led (0.6100 
 
 The locked checkpoint beat both baselines on combined loss on each of March 28, April 4 and April 18, 2026. These test dates are now used. Pooled loss fell 41.4% versus polar interpolation (1.1855 to 0.6951). Median velocity-vector error fell from 0.824 to 0.606 m/s, speed error from 0.242 to 0.217 m/s and heading error from 2.700° to 1.872°. Median position error rose from 0.174 to 0.277 m and 90th percentile from 0.547 to 0.752 m. RMS position worsened from 0.358 to 0.462 m while RMS velocity improved from 1.674 to 1.030 m/s. The normalized squared velocity gain outweighed the position penalty. Keep cubic position as a benchmark. A hybrid would require fresh evaluation, including whether the estimated velocity agrees with the path. No raw fixes were modified.
 
-Open [interactive results](../../artifacts/reconstruction/grid/report.html) or [all validation runs](../../artifacts/reconstruction/grid/runs.csv). Load with `from masking import load_reconstructor` and `predict = load_reconstructor("internal-docs/artifacts/reconstruction/grid/B2x128_2027.pt")` from the project root. Pass four retained fixes in chronological order to predict, with the gap between the middle pair.
+Open interactive results (`internal-docs/artifacts/reconstruction/grid/report.html`) or all validation runs (`internal-docs/artifacts/reconstruction/grid/runs.csv`). Load with `from masking import load_reconstructor` and `predict = load_reconstructor("internal-docs/artifacts/reconstruction/grid/B2x128_2027.pt")` from the project root. Pass four retained fixes in chronological order to predict, with the gap between the middle pair.
 
 ## Decision after review
 
@@ -30,4 +30,4 @@ The skier considers the current median position error acceptable for mountain-sc
 
 ## Probabilistic reconstruction · covariance
 
-[Interactive velocity error example](../../artifacts/reconstruction/grid/covariance.html). For northeast travel, speed uncertainty produces same-sign east and north errors, while small heading errors give opposite signs. Compare residuals in the actual local coordinate frame before choosing a covariance model. Dependence between timestamps is a separate issue for sampling trajectories.
+Interactive velocity error example (`internal-docs/artifacts/reconstruction/grid/covariance.html`). For northeast travel, speed uncertainty produces same-sign east and north errors, while small heading errors give opposite signs. Compare residuals in the actual local coordinate frame before choosing a covariance model. Dependence between timestamps is a separate issue for sampling trajectories.

@@ -1,6 +1,6 @@
 # Enriched GPS dataset · version 1
 
-[Explorer](../artifacts/dataset/review.html) · [SQLite](../artifacts/dataset/ski.sqlite) · [Run manifest](../artifacts/dataset/runs.csv) · [Loader and commands](../../README.md#enriched-archive)
+Explorer (`internal-docs/artifacts/dataset/review.html`) · SQLite (`internal-docs/artifacts/dataset/ski.sqlite`) · Run manifest (`internal-docs/artifacts/dataset/runs.csv`) · [Loader and commands](../../README.md#enriched-archive)
 
 The frozen A3x128_full_2028 model processed all 262 runs. Only 252 had eligible gaps, including one exploratory phone run. No retraining or tuning. The three former test days are included for inference and retain their split label. The six phone runs remain exploratory. This is a GPS dataset. Motion sensor streams remain in the phone archives.
 
@@ -20,7 +20,7 @@ The intervals table records every original adjacent pair. Native, short and dupl
 
 ## Coverage and limitations
 
-[Split and resort coverage](../artifacts/dataset/coverage.csv) · [Gap outcomes](../artifacts/dataset/gaps.csv) · [Displacement checks](../artifacts/dataset/consistency.csv) · [Example window](../artifacts/dataset/window.json)
+Split and resort coverage (`internal-docs/artifacts/dataset/coverage.csv`) · Gap outcomes (`internal-docs/artifacts/dataset/gaps.csv`) · Displacement checks (`internal-docs/artifacts/dataset/consistency.csv`) · Example window (`internal-docs/artifacts/dataset/window.json`)
 
 12,431 of 25,076 Slopes gaps over 1.2 s were filled, including 12,245 near 2 s and 186 near 3 s. No longer gaps were filled. Of the 12,645 remaining gaps, 497 lacked edge context, 6,945 had unsupported sampling and 5,203 failed quality checks. Phone recordings differ from Slopes in timing and quality assumptions. Only phone Run 2 qualified at 11.90 s. Keep this estimate separate from validated evidence.
 
@@ -34,6 +34,6 @@ Median and 95th percentile mismatches were 0.73 and 3.05 m on measured pairs, an
 
 ## Source quality audit
 
-[Matched comparison](../artifacts/dataset/source-check.html). Read-only diagnostic on adjacent measured Slopes fixes. Compare position change divided by actual elapsed seconds with the average of the two bearing-derived velocity vectors. The norm of the difference is m/s, while consistency.csv records the corresponding distance in metres. For 0.8–1.2 s intervals with both speeds 5–45 m/s and bearings in [0,360), 151 of 23,527 processed steps exceeded an exploratory 10 m/s threshold across 10 runs. Require identical timestamps unique within the processed run and raw session, plus the same validity checks on RawGPS. For 21,679 paired steps, 145 processed and 3 raw exceeded 10 m/s. Of those 145 processed outliers, 125 had raw mismatch below 3 m/s. At Whistler run 10 near 325 s, processed positions go north while the recorded bearing points south. Raw positions and bearings agree on northward motion. Internal agreement alone cannot certify location accuracy. No source changes made. Compare contiguous blocks and check boundaries before any substitution. Recompute affected estimates using all four context fixes. Avoid selecting rules on test days.
+Matched comparison (`internal-docs/artifacts/dataset/source-check.html`). Read-only diagnostic on adjacent measured Slopes fixes. Compare position change divided by actual elapsed seconds with the average of the two bearing-derived velocity vectors. The norm of the difference is m/s, while consistency.csv records the corresponding distance in metres. For 0.8–1.2 s intervals with both speeds 5–45 m/s and bearings in [0,360), 151 of 23,527 processed steps exceeded an exploratory 10 m/s threshold across 10 runs. Require identical timestamps unique within the processed run and raw session, plus the same validity checks on RawGPS. For 21,679 paired steps, 145 processed and 3 raw exceeded 10 m/s. Of those 145 processed outliers, 125 had raw mismatch below 3 m/s. At Whistler run 10 near 325 s, processed positions go north while the recorded bearing points south. Raw positions and bearings agree on northward motion. Internal agreement alone cannot certify location accuracy. No source changes made. Compare contiguous blocks and check boundaries before any substitution. Recompute affected estimates using all four context fixes. Avoid selecting rules on test days.
 
 [Full processed vs raw audit](../research/source-quality.md) includes millisecond alignment, boundary checks and exposure counts.

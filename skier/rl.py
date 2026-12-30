@@ -27,7 +27,7 @@ from terrain.surface import Terrain
 from .bc import evaluate_actor, load_actor, save_actor
 from .descent import launches as descent_launches
 from .evaluate import launches as short_launches
-from .free import BOUNDS, ROOT, SEED, Site, angle
+from .free import BOUNDS, ROOT, SEED, Site
 from .mountain import project_fixes, world
 from .plane import Plane
 from .policy_v2 import (
@@ -35,7 +35,6 @@ from .policy_v2 import (
     SPEED_CENTER,
     SPEED_SCALE,
     YAW_SCALE,
-    GaussianActor,
     features_v2,
     mirror_actions,
     mirror_obs,

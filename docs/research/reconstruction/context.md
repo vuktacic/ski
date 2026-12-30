@@ -4,7 +4,7 @@ Prediction before scoring: the skier expects context and residual learning to co
 
 ## Results
 
-Rebuilt matched examples using four valid neighbors per side in the same run, 0.8–2.2 seconds between outside fixes. 11,287 training and 3,752 validation windows. Median observed spans are 2, 4, 6, 8 and 10 s. Verified all checkpoints on CPU and tested that perturbing the hidden fix does not change features, and perturbing the fourth neighbor leaves narrower inputs unchanged. Run `.venv/bin/python -m experiments.context.verify` for [the table](../../artifacts/reconstruction/context/table.html) and verified.json.
+Rebuilt matched examples using four valid neighbors per side in the same run, 0.8–2.2 seconds between outside fixes. 11,287 training and 3,752 validation windows. Median observed spans are 2, 4, 6, 8 and 10 s. Verified all checkpoints on CPU and tested that perturbing the hidden fix does not change features, and perturbing the fourth neighbor leaves narrower inputs unchanged. Run `.venv/bin/python -m experiments.context.verify` for the table (`internal-docs/artifacts/reconstruction/context/table.html`) and verified.json.
 
 | Fixes per side | Direct loss | Residual loss |
 |---|---:|---:|
